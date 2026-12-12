@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HostedSite;
+use App\Services\Billing;
+use App\Services\MysiteBridge;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Stripe\Exception\SignatureVerificationException;
+use Stripe\Webhook;
+use UnexpectedValueException;
+
+final class HostingController extends Controller
+{
+    public function handoff(Request $request, MysiteBridge $bridge): JsonResponse
+    {
+        $bridge->authenticate($request);
+        $data = $request->validate([
+            'site_id' => ['required', 'ulid'],
+            'owner_id' => ['required', 'integer', 'min:1'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:254'],
+            'hostname' => ['required', 'string', 'max:253'],
+        ]);
+        $token = bin2hex(random_bytes(32));
+
+        DB::transaction(function () use ($data, $token): void {
+            $site = HostedSite::query()->createOrFirst(['id' => $data['site_id']], [
+                'owner_id' => $data['owner_id'], 'name' => $data['name'], 'email' => $data['email'], 'hostname' => $data['hostname'],
+            ]);
+            abort_unless((int) $site->owner_id === (int) $data['owner_id'], 409);
+            $site->update(['name' => $data['name'], 'email' => $data['email'], 'hostname' => $data['hostname']]);
+            DB::table('hosting_handoffs')->insert([
+                'token_hash' => hash('sha256', $token),
+                'site_id' => $site->getKey(),
+                'expires_at' => now()->addMinutes(5),
+            ]);
+        });
+
+        return response()->json(['ticket' => $token], 201);
+    }
+
+    public function open(Request $request, string $ticket): RedirectResponse
+    {
+        $siteId = DB::transaction(function () use ($ticket): string {
+            $key = hash('sha256', $ticket);
+            $row = DB::table('hosting_handoffs')->where('token_hash', $key)->where('expires_at', '>', now())->lockForUpdate()->first();
+            abort_if($row === null, 404);
+            abort_unless(DB::table('hosting_handoffs')->where('token_hash', $key)->delete() === 1, 404);
+
+            return $row->site_id;
+        });
+        $request->session()->regenerate();
+        $request->session()->put('hosting.site_id', $siteId);
+
+        return redirect()->route('hosting.show')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function show(Request $request, Billing $billing): View
+    {
+        return view('hosting', [
+            'site' => $this->site($request),
+            'simulated' => $billing->simulated(),
+            'checkoutAvailable' => $billing->available() || $billing->simulated(),
+            'yearlyAvailable' => $billing->simulated() || filled(config('hostcon.stripe_annual_coupon')),
+        ]);
+    }
+
+    public function checkout(Request $request, Billing $billing): RedirectResponse
+    {
+        $site = $this->site($request);
+        $interval = $request->validate(['interval' => ['required', 'in:monthly,yearly']])['interval'];
+        if ($billing->simulated()) {
+            $billing->simulate($site, 'active', $interval);
+
+            return redirect()->route('hosting.show');
+        }
+
+        return redirect()->away($billing->checkout($site, $interval));
+    }
+
+    public function manage(Request $request, Billing $billing): RedirectResponse
+    {
+        $site = $this->site($request);
+        if ($billing->simulated() && $site->stripe_subscription_id === null) {
+            $billing->simulate($site, 'canceled', $site->interval);
+
+            return redirect()->route('hosting.show');
+        }
+        abort_if($site->stripe_subscription_id === null, 404);
+        $stripe = $billing->stripe();
+        $subscription = $stripe->subscriptions->retrieve($site->stripe_subscription_id);
+        abort_unless($subscription->metadata?->site_id === $site->getKey(), 403);
+        $portal = $stripe->billingPortal->sessions->create([
+            'customer' => $subscription->customer, 'return_url' => route('hosting.show'),
+        ]);
+
+        return redirect()->away($portal->url);
+    }
+
+    public function stripe(Request $request, Billing $billing): Response
+    {
+        abort_unless($billing->available(), 404);
+        try {
+            $event = Webhook::constructEvent($request->getContent(), (string) $request->header('Stripe-Signature'),
+                (string) config('hostcon.stripe_webhook_secret'));
+        } catch (UnexpectedValueException|SignatureVerificationException) {
+            abort(400);
+        }
+        abort_unless($event->livemode === str_contains(config('hostcon.stripe_secret'), '_live_'), 400);
+        $billing->acceptEvent($event->type, $event->data->object->toArray());
+
+        return response()->noContent();
+    }
+
+    private function site(Request $request): HostedSite
+    {
+        return HostedSite::query()->findOrFail($request->session()->get('hosting.site_id', ''));
+    }
+}
