@@ -35,8 +35,8 @@ final class MysiteBridge
         Http::withHeaders([
             'X-Hostcon-Time' => $timestamp,
             'X-Hostcon-Signature' => hash_hmac('sha256', $timestamp.'.'.$body, $secret),
-        ])->acceptJson()->timeout(10)->withBody($body, 'application/json')
-            ->post(rtrim(config('hostcon.mysite_url'), '/').'/api/hostcon/status')->throw();
+        ])->acceptJson()->withoutRedirecting()->timeout(10)->withBody($body, 'application/json')
+            ->post(rtrim(config('hostcon.mysite_url'), '/').'/api/hostcon/status')->throwUnlessStatus(204);
 
         HostedSite::query()->whereKey($site->getKey())->where('revision', $site->revision)
             ->update(['delivered_revision' => $site->revision]);

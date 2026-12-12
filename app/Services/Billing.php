@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\HostedSite;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Stripe\Checkout\Session;
 use Stripe\StripeClient;
 
 final class Billing
@@ -31,16 +33,6 @@ final class Billing
     public function checkout(HostedSite $site, string $interval): string
     {
         $stripe = $this->stripe();
-        $yearly = $interval === 'yearly';
-        $discounts = [];
-        if ($yearly) {
-            abort_unless(filled(config('hostcon.stripe_annual_coupon')), 503);
-            $coupon = $stripe->coupons->retrieve(config('hostcon.stripe_annual_coupon'));
-            abort_unless($coupon->valid && $coupon->duration === 'once' && $coupon->currency === 'usd'
-                && $coupon->amount_off === config('hostcon.yearly') - config('hostcon.first_year'), 503);
-            $discounts[] = ['coupon' => $coupon->id];
-        }
-
         $site = DB::transaction(function () use ($site, $interval): HostedSite {
             $locked = HostedSite::query()->lockForUpdate()->findOrFail($site->getKey());
             abort_if($locked->stripe_subscription_id !== null && $locked->status !== 'canceled', 409);
@@ -62,35 +54,43 @@ final class Billing
             $this->bridge->notify($site);
         }
 
-        if ($site->stripe_session_id !== null) {
-            $session = $stripe->checkout->sessions->retrieve($site->stripe_session_id);
+        $session = $site->stripe_session_id === null ? null : $stripe->checkout->sessions->retrieve($site->stripe_session_id);
+        if ($session === null && $site->checkout_expires_at->isBefore(now()->addMinutes(31))) {
+            $session = $this->recoverCheckout($stripe, $site);
+            if ($session === null) {
+                if ($site->checkout_expires_at->isBefore(now()->subMinute())) {
+                    $this->apply($site, 'canceled', $site->checkout_key);
+
+                    return route('hosting.show');
+                }
+
+                abort(409, 'El pago está en proceso. Volvé a intentar cuando venza la reserva.');
+            }
+            HostedSite::query()->whereKey($site->getKey())->where('checkout_key', $site->checkout_key)
+                ->whereNull('stripe_session_id')->update(['stripe_session_id' => $session->id]);
+        }
+        if ($session !== null) {
             if ($session->status === 'expired') {
                 $this->apply($site, 'canceled', $site->checkout_key);
-                abort(409, 'La sesión anterior venció. Volvé a elegir un plan.');
             }
-            abort_unless($session->status === 'open' && is_string($session->url), 409);
 
-            return $session->url;
+            return $session->status === 'open' && is_string($session->url) ? $session->url : route('hosting.show');
         }
 
-        if ($site->checkout_expires_at->isBefore(now()->addMinutes(31))) {
-            foreach ($stripe->checkout->sessions->all([
-                'created' => ['gte' => $site->checkout_expires_at->subHour()->subMinute()->timestamp],
-                'limit' => 100,
-            ])->autoPagingIterator() as $session) {
-                if ($session->metadata?->checkout_key === $site->checkout_key) {
-                    $site->update(['stripe_session_id' => $session->id]);
-
-                    return $this->checkout($site, $interval);
-                }
-            }
-            $this->apply($site, 'canceled', $site->checkout_key);
-            abort(409, 'La sesión anterior venció. Volvé a elegir un plan.');
+        $yearly = $interval === 'yearly';
+        $discounts = [];
+        if ($yearly) {
+            abort_unless(filled(config('hostcon.stripe_annual_coupon')), 503);
+            $coupon = $stripe->coupons->retrieve(config('hostcon.stripe_annual_coupon'));
+            abort_unless($coupon->valid && $coupon->duration === 'once' && $coupon->currency === 'usd'
+                && $coupon->amount_off === config('hostcon.yearly') - config('hostcon.first_year'), 503);
+            $discounts[] = ['coupon' => $coupon->id];
         }
 
         $metadata = ['site_id' => $site->getKey(), 'checkout_key' => $site->checkout_key];
         $session = $stripe->checkout->sessions->create([
             'mode' => 'subscription',
+            'payment_method_types' => ['card'],
             'customer_email' => $site->email,
             'metadata' => $metadata,
             'subscription_data' => ['metadata' => $metadata],
@@ -113,6 +113,23 @@ final class Billing
         return (string) $session->url;
     }
 
+    private function recoverCheckout(StripeClient $stripe, HostedSite $site): ?Session
+    {
+        foreach ($stripe->checkout->sessions->all([
+            'created' => [
+                'gte' => $site->checkout_expires_at->subHour()->subMinute()->timestamp,
+                'lte' => $site->checkout_expires_at->timestamp,
+            ],
+            'limit' => 100,
+        ])->autoPagingIterator() as $session) {
+            if ($session->metadata?->checkout_key === $site->checkout_key) {
+                return $session;
+            }
+        }
+
+        return null;
+    }
+
     /** @param array<string, mixed> $object */
     public function acceptEvent(string $type, array $object): void
     {
@@ -126,6 +143,14 @@ final class Billing
         if (! is_string($key) || ! Str::isUlid($key) || ! is_string($id) || ! Str::isUlid($id)) {
             return;
         }
+        Cache::lock('stripe-site:'.$id, 150)->block(3, function () use ($type, $object, $key, $id): void {
+            $this->reconcileStripeEvent($type, $object, $key, $id);
+        });
+    }
+
+    /** @param array<string, mixed> $object */
+    private function reconcileStripeEvent(string $type, array $object, string $key, string $id): void
+    {
         $site = HostedSite::query()->whereKey($id)->where('checkout_key', $key)->first();
         if ($site === null) {
             return;
@@ -138,10 +163,10 @@ final class Billing
             return;
         }
 
-        if (str_starts_with($type, 'checkout.session.')) {
-            $expected = config('hostcon.'.($site->interval === 'yearly' ? 'first_year' : 'monthly'));
+        $isCheckout = str_starts_with($type, 'checkout.session.');
+        if ($isCheckout) {
             if (($object['payment_status'] ?? null) !== 'paid' || ($object['mode'] ?? null) !== 'subscription'
-                || ($object['amount_total'] ?? null) !== $expected || ($object['currency'] ?? null) !== 'usd'
+                || ($object['currency'] ?? null) !== 'usd' || ! is_string($object['id'] ?? null)
                 || ($site->stripe_session_id !== null && $site->stripe_session_id !== ($object['id'] ?? null))) {
                 return;
             }
@@ -164,7 +189,7 @@ final class Billing
             'canceled', 'incomplete_expired' => 'canceled',
             default => 'inactive',
         };
-        $this->apply($site, $status, $key, $subscriptionId, ($object['object'] ?? null) === 'checkout.session' ? $object['id'] : null);
+        $this->apply($site, $status, $key, $subscriptionId, $isCheckout ? $object['id'] : null);
     }
 
     public function simulate(HostedSite $site, string $status, string $interval): void

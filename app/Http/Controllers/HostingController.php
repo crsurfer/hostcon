@@ -9,8 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Webhook;
 use UnexpectedValueException;
@@ -30,11 +30,10 @@ final class HostingController extends Controller
         $token = bin2hex(random_bytes(32));
 
         DB::transaction(function () use ($data, $token): void {
-            $site = HostedSite::query()->createOrFirst(['id' => $data['site_id']], [
-                'owner_id' => $data['owner_id'], 'name' => $data['name'], 'email' => $data['email'], 'hostname' => $data['hostname'],
-            ]);
-            abort_unless((int) $site->owner_id === (int) $data['owner_id'], 409);
-            $site->update(['name' => $data['name'], 'email' => $data['email'], 'hostname' => $data['hostname']]);
+            $profile = Arr::only($data, ['name', 'email', 'hostname']);
+            $site = HostedSite::query()->firstOrCreate(['id' => $data['site_id']], $profile + ['owner_id' => $data['owner_id']]);
+            abort_unless($site->owner_id === (int) $data['owner_id'], 409);
+            $site->fill($profile)->save();
             DB::table('hosting_handoffs')->insert([
                 'token_hash' => hash('sha256', $token),
                 'site_id' => $site->getKey(),
@@ -42,7 +41,7 @@ final class HostingController extends Controller
             ]);
         });
 
-        return response()->json(['ticket' => $token], 201);
+        return response()->json(['ticket' => $token], 201)->header('Cache-Control', 'no-store');
     }
 
     public function open(Request $request, string $ticket): RedirectResponse
@@ -55,25 +54,35 @@ final class HostingController extends Controller
 
             return $row->site_id;
         });
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
         $request->session()->put('hosting.site_id', $siteId);
 
-        return redirect()->route('hosting.show')->header('Referrer-Policy', 'no-referrer');
+        return redirect()->route('hosting.show')->withHeaders([
+            'Referrer-Policy' => 'no-referrer',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
-    public function show(Request $request, Billing $billing): View
+    public function show(Request $request, Billing $billing): Response
     {
-        return view('hosting', [
-            'site' => $this->site($request),
-            'simulated' => $billing->simulated(),
-            'checkoutAvailable' => $billing->available() || $billing->simulated(),
-            'yearlyAvailable' => $billing->simulated() || filled(config('hostcon.stripe_annual_coupon')),
-        ]);
+        $simulated = $billing->simulated();
+        $site = $this->site($request);
+        $intervals = $site->status === 'pending' ? [$site->interval] : ['monthly', 'yearly'];
+        $checkoutAvailable = $simulated || $billing->available();
+
+        return response()->view('hosting', [
+            'site' => $site,
+            'simulated' => $simulated,
+            'checkoutAvailable' => $checkoutAvailable,
+            'monthlyAvailable' => $checkoutAvailable && in_array('monthly', $intervals, true),
+            'yearlyAvailable' => $checkoutAvailable && in_array('yearly', $intervals, true)
+                && ($simulated || filled(config('hostcon.stripe_annual_coupon'))),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function checkout(Request $request, Billing $billing): RedirectResponse
     {
-        $site = $this->site($request);
+        $site = $this->siteForForm($request);
         $interval = $request->validate(['interval' => ['required', 'in:monthly,yearly']])['interval'];
         if ($billing->simulated()) {
             $billing->simulate($site, 'active', $interval);
@@ -86,7 +95,7 @@ final class HostingController extends Controller
 
     public function manage(Request $request, Billing $billing): RedirectResponse
     {
-        $site = $this->site($request);
+        $site = $this->siteForForm($request);
         if ($billing->simulated() && $site->stripe_subscription_id === null) {
             $billing->simulate($site, 'canceled', $site->interval);
 
@@ -121,5 +130,13 @@ final class HostingController extends Controller
     private function site(Request $request): HostedSite
     {
         return HostedSite::query()->findOrFail($request->session()->get('hosting.site_id', ''));
+    }
+
+    private function siteForForm(Request $request): HostedSite
+    {
+        $site = $this->site($request);
+        abort_unless($request->input('site_id') === $site->getKey(), 409, 'Volvé a abrir el alojamiento de tu sitio desde EpicStudio.');
+
+        return $site;
     }
 }
