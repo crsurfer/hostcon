@@ -9,7 +9,19 @@
         @endif
         <h1>Dominios</h1>
         @if (! $site && auth()->check())
-            <p>Dominios de tus pedidos en Hostino.</p>
+            <section class="dashboard-panel" aria-labelledby="managed-dns-heading">
+                <h2 id="managed-dns-heading">Zonas DNS administradas</h2>
+                @if ($zones->isEmpty())
+                    <p>Todavía no tenés zonas DNS vinculadas a tu cuenta.</p>
+                @else
+                    <ul class="domain-results">
+                        @foreach ($zones as $zone)
+                            <li><strong>{{ $zone->managed_domain }}</strong><a class="text-link" href="{{ route('dashboard.dns.index', ['zone' => $zone->getKey()]) }}">Abrir panel DNS</a></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+            <h2>Dominios de tus pedidos</h2>
             @include('storefront-orders', ['orders' => $orders->where('status', 'paid')])
             <a class="text-link" href="{{ route('dashboard') }}">Volver a mi cuenta</a>
         @elseif (! $site)

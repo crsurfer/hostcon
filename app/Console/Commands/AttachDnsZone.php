@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\HostedSite;
+use App\Models\ManagedDnsZone;
 use App\Services\CloudflareDns;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -21,6 +22,7 @@ final class AttachDnsZone extends Command
 
         if (! $site->hasPaidHosting() || ! preg_match('/\A[a-f0-9]{32}\z/', $id)
             || ! filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+            || ManagedDnsZone::query()->where('cloudflare_zone_id', $id)->exists()
             || $domain === $platform || str_ends_with($domain, '.'.$platform)
             || $domain === 'hostino.co' || str_ends_with($domain, '.hostino.co')
             || $domain === 'thisisepicstudio.com' || str_ends_with($domain, '.thisisepicstudio.com')) {

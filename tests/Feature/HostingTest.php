@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\HostedSite;
+use App\Models\ManagedDnsZone;
 use App\Models\StorefrontOrder;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -253,6 +256,73 @@ final class HostingTest extends TestCase
         $this->get(route('storefront.order', $order))->assertRedirect(route('login'));
         $this->post(route('login.submit'), $credentials)->assertRedirect(route('dashboard'));
         $this->get(route('dashboard'))->assertSee($domain)->assertDontSee('Continuar con EpicStudio');
+    }
+
+    public function test_native_dns_console_reads_and_writes_only_the_assigned_zone(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $zone = ManagedDnsZone::query()->create([
+            'user_id' => $owner->getKey(), 'managed_domain' => 'qa.example',
+            'cloudflare_zone_id' => str_repeat('a', 32),
+        ]);
+        $params = ['zone' => $zone->getKey()];
+        $endpoint = 'https://api.cloudflare.com/client/v4/zones/'.$zone->cloudflare_zone_id;
+        config(['hostcon.cloudflare_dns_token' => 'scoped-zone-token']);
+        Http::preventStrayRequests();
+        Http::fake([
+            $endpoint => Http::response(['success' => true, 'result' => ['status' => 'active', 'name_servers' => ['paul.ns.cloudflare.com']]]),
+            $endpoint.'/dns_settings' => Http::response(['success' => true, 'result' => ['multi_provider' => false]]),
+            $endpoint.'/dnssec' => Http::response(['success' => true, 'result' => ['status' => 'active', 'ds' => '12345 13 2 ABCD']]),
+            $endpoint.'/dns_records?*' => Http::response(['success' => true, 'result' => []]),
+            $endpoint.'/dns_records' => Http::response(['success' => true, 'result' => ['id' => str_repeat('c', 32)]]),
+            $endpoint.'/dns_records/export' => Http::response('$ORIGIN qa.example.'.PHP_EOL, 200, ['Content-Type' => 'text/plain']),
+            $endpoint.'/dns_records/import' => Http::response(['success' => true, 'result' => ['recs_added' => 1, 'total_records_parsed' => 1]]),
+        ]);
+
+        $this->get(route('dashboard.dns.index', $params))->assertNotFound();
+        $this->actingAs($other)->get(route('dashboard.dns.settings', $params))->assertNotFound();
+        Http::assertNothingSent();
+
+        $this->actingAs($owner)->get(route('dashboard.domains'))->assertOk()->assertSee(route('dashboard.dns.index', $params));
+        $this->get(route('dashboard.dns.index', $params + ['search' => 'www', 'type' => 'A', 'proxied' => '1']))
+            ->assertOk()->assertSee('Agregar registro');
+        $this->get(route('dashboard.dns.settings', $params))->assertOk()->assertSee('paul.ns.cloudflare.com')->assertSee('12345 13 2 ABCD');
+        $this->get(route('dashboard.dns.export', $params))->assertOk()->assertSee('qa.example.');
+        $this->post(route('dashboard.dns.settings.update', $params), [
+            'site_id' => $zone->getKey(), 'setting' => 'multi_provider', 'value' => '1', 'confirmed' => 'on',
+        ])->assertRedirect(route('dashboard.dns.settings', $params));
+        $this->post(route('dashboard.dns.store', $params), [
+            'site_id' => $zone->getKey(), 'type' => 'A', 'name' => 'www', 'content' => '192.0.2.3', 'ttl' => 600,
+            'proxied' => '1', 'comment' => 'Web', 'tags' => 'team:hostino, env:qa',
+        ])->assertRedirect(route('dashboard.dns.index', $params));
+        $this->post(route('dashboard.dns.import', $params), [
+            'site_id' => $zone->getKey(), 'zone_file' => UploadedFile::fake()->createWithContent('qa.zone', 'www IN A 192.0.2.3'),
+            'confirmed' => 'on',
+        ])->assertRedirect(route('dashboard.dns.index', $params))->assertSessionHas('dns_status');
+
+        Http::assertSent(fn ($request): bool => str_starts_with($request->url(), $endpoint.'/dns_records?')
+            && str_contains($request->url(), 'search=www') && str_contains($request->url(), 'proxied=true'));
+        Http::assertSent(fn ($request): bool => $request->method() === 'PATCH' && $request->url() === $endpoint.'/dns_settings'
+            && $request['multi_provider'] === true);
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST' && $request->url() === $endpoint.'/dns_records'
+            && $request['proxied'] === true && $request['ttl'] === 1 && $request['tags'] === ['team:hostino', 'env:qa']);
+    }
+
+    public function test_admin_health_monitors_read_operations_and_guards_access(): void
+    {
+        $admin = User::factory()->create();
+        config(['hostcon.admin_user_id' => $admin->getKey(), 'hostcon.cloudflare_dns_token' => null, 'hostcon.stripe_secret' => null,
+            'hostcon.registrar_sandbox_token' => null]);
+        Http::preventStrayRequests();
+        $base = rtrim((string) config('app.url'), '/');
+        Http::fake([$base.'/admin' => Http::response('', 302), $base.'/*' => Http::response('public read', 200)]);
+        $this->get('/admin')->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
+        $this->actingAs($admin)->post('/admin/health')->assertRedirect(route('admin.health'));
+        $this->get('/admin')->assertOk()->assertSee('Operativo')->assertSee('Sin conexión o zona habilitada')->assertSee('Respuesta esperada')
+            ->assertSee('/dashboard/domains/dns/import')->assertSee('/api/stripe/webhook');
+        Http::assertNotSent(fn ($request): bool => $request->method() !== 'GET');
     }
 
     private function issueTicket(string $siteId): string

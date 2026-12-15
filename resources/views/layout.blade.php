@@ -9,10 +9,12 @@
     <link rel="stylesheet" href="{{ asset('hostino.css') }}?v={{ filemtime(public_path('hostino.css')) }}">
 </head>
 <body>
+    @php($insideConsole = request()->routeIs('dashboard', 'dashboard.*', 'admin.*'))
     <a href="#contenido" class="skip-link">Ir al contenido</a>
     <header class="site-header">
         <div class="shell header-row">
             <a class="brand" href="{{ route('home') }}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>hostino<span class="brand-dot">.</span></a>
+            @if (! $insideConsole)
             <nav class="main-nav" aria-label="Navegación principal">
                 <details class="nav-menu" name="hostino-menu">
                     <summary>@include('nav-icon', ['icon' => 'globe']) Dominios</summary>
@@ -41,10 +43,13 @@
                     </ul>
                 </details>
             </nav>
+            @endif
             <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
         </div>
     </header>
-    @include('domain-search')
+    @unless ($insideConsole)
+        @include('domain-search')
+    @endunless
     <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>
     <footer class="site-footer">
         <div class="shell footer-grid">
