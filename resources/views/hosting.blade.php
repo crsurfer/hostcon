@@ -1,8 +1,9 @@
 @extends('layout')
 
-@section('title', 'Activá el hosting · HOSTCON')
+@section('title', 'Activá el hosting · Hostino')
 
 @section('content')
+    @include('dashboard-nav')
     <h1>Hosting para {{ $site->name }}</h1>
     <p>Dirección incluida <strong>{{ $site->hostname }}</strong></p>
     @if ($simulated)
@@ -15,7 +16,7 @@
             <input type="hidden" name="site_id" value="{{ $site->getKey() }}">
             <button class="button" type="submit">{{ $simulated && $site->stripe_subscription_id === null ? 'Cancelar alojamiento de prueba' : 'Gestionar suscripción' }}</button>
         </form>
-        <p><a href="{{ rtrim(config('hostcon.mysite_url'), '/') . '/sites/' . $site->getKey() . '/domains' }}">Conectar dominio propio en EpicStudio</a></p>
+        <p><a href="{{ route('dashboard.domains') }}">Gestionar dominios</a></p>
     @else
         @if ($site->status === 'pending')
             <p role="status">Si ya pagaste, volvé a cargar esta página después de recibir la confirmación.</p>

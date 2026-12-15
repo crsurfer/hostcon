@@ -1,0 +1,30 @@
+@extends('layout')
+
+@section('title', 'Hosting web y planes | Hostino')
+@section('description', 'Compará los planes mensual y anual de Hostino y elegí cómo publicar tu sitio.')
+
+@section('content')
+    <p class="eyebrow"><span aria-hidden="true"></span> Hosting web</p>
+    <h1>Alojamiento para publicar tu sitio</h1>
+    <p class="lead">Elegí entre un pago mensual y un pago anual. Los dos planes alojan un sitio e incluyen una dirección web para publicarlo.</p>
+    <div class="actions">
+        <a class="button" href="#planes">Comparar planes <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="{{ route('epic') }}#activar">Cómo activar</a>
+    </div>
+
+    <section class="section compact-section" id="planes" aria-labelledby="plans-heading">
+        <h2 id="plans-heading">Planes y renovaciones</h2>
+        @include('plans')
+        <a class="text-link" href="{{ route('epic') }}#activar">Elegí un plan desde tu sitio <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="section compact-section" aria-labelledby="included-heading">
+        <h2 id="included-heading">Qué incluye cada plan</h2>
+        <dl class="feature-grid">
+            <div><dt>Alojamiento administrado</dt><dd>Publicá un sitio con tu plan de hosting.</dd></div>
+            <div><dt>Una dirección web</dt><dd>Usá la dirección incluida o conectá un dominio propio desde el panel del sitio.</dd></div>
+            <div><dt>Gestión de tu suscripción</dt><dd>Consultá el estado del alojamiento y administrá el plan desde el panel.</dd></div>
+        </dl>
+        <a class="text-link" href="{{ route('help') }}#facturacion">Preguntas sobre facturación <span aria-hidden="true">→</span></a>
+    </section>
+@endsection

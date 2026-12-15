@@ -3,30 +3,108 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'HOSTCON')</title>
-    <style>
-        :root { color-scheme: light; color: #142a30; background: #f4f6f2; font-family: system-ui, sans-serif; }
-        * { box-sizing: border-box; }
-        body { margin: 0; }
-        a { color: #0f5b4d; text-underline-offset: .22em; }
-        header, main, footer { width: min(100% - 2.5rem, 64rem); margin-inline: auto; }
-        header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.5rem; border-bottom: 1px solid #c9d7d0; }
-        main { padding-block: clamp(2rem, 8vw, 5rem); }
-        footer { border-top: 1px solid #c9d7d0; padding-block: 1.5rem; color: #3e5653; }
-        h1 { max-width: 18ch; font-size: clamp(2rem, 6vw, 4.5rem); letter-spacing: -.045em; line-height: 1.04; margin: 0 0 1rem; }
-        p { max-width: 60ch; line-height: 1.55; }
-        .brand { color: #142a30; font-size: 1.3rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; }
-        .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-block: 2rem; }
-        .plan { padding: 1.35rem; background: #fff; border: 1px solid #c9d7d0; border-radius: .75rem; }
-        .plan h2 { margin: 0; font-size: 1.15rem; }
-        .price { font-size: 1.7rem; font-weight: 750; margin: .65rem 0; }
-        .button { border: 0; background: #124c3f; color: #fff; display: inline-block; padding: .75rem 1rem; border-radius: .38rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
-        .button:focus-visible, a:focus-visible { outline: 2px solid #15636d; outline-offset: 4px; }
-    </style>
+    <meta name="description" content="@yield('description', 'Hosting administrado y conexión de dominios para tu sitio web.')">
+    <title>@yield('title', 'Hostino | Hosting y dominios')</title>
+    <script src="{{ asset('hostino-theme.js') }}?v={{ filemtime(public_path('hostino-theme.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('hostino.css') }}?v={{ filemtime(public_path('hostino.css')) }}">
 </head>
 <body>
-    <header><a class="brand" href="{{ route('home') }}">HOSTCON</a><span>En colaboración con EpicStudio</span></header>
-    <main>@yield('content')</main>
-    <footer>El correo empresarial se gestiona en Google Workspace.</footer>
+    <a href="#contenido" class="skip-link">Ir al contenido</a>
+    <header class="site-header">
+        <div class="shell header-row">
+            <a class="brand" href="{{ route('home') }}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>hostino<span class="brand-dot">.</span></a>
+            <nav class="main-nav" aria-label="Navegación principal">
+                <details class="nav-menu" name="hostino-menu">
+                    <summary>@include('nav-icon', ['icon' => 'globe']) Dominios</summary>
+                    <ul class="nav-panel">
+                        <li><a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) <span>Opciones de dominio<small>Elegí la dirección de tu sitio</small></span></a></li>
+                        <li><a href="{{ route('domains') }}#direccion-incluida">@include('nav-icon', ['icon' => 'pointer']) <span>Dirección incluida<small>Empezá con el nombre de tu plan</small></span></a></li>
+                        <li><a href="{{ route('domains') }}#dominio-propio">@include('nav-icon', ['icon' => 'link']) <span>Conectar un dominio<small>Usá el nombre que ya tenés</small></span></a></li>
+                        <li><a href="{{ route('domains') }}#registro">@include('nav-icon', ['icon' => 'plus']) <span>Registrar un dominio<small>Consultá opciones desde tu sitio</small></span></a></li>
+                    </ul>
+                </details>
+                <details class="nav-menu" name="hostino-menu">
+                    <summary>@include('nav-icon', ['icon' => 'window']) Sitios web</summary>
+                    <ul class="nav-panel">
+                        <li><a href="{{ route('home') }}#crear-sitio">@include('nav-icon', ['icon' => 'window']) <span>Creación de sitios<small>De la idea al contenido de tu web</small></span></a></li>
+                        <li><a href="{{ route('home') }}#ejemplos">@include('nav-icon', ['icon' => 'grid']) <span>Ideas para tu página<small>Servicios, negocios locales y portafolios</small></span></a></li>
+                        <li><a href="{{ route('epic') }}">@include('nav-icon', ['icon' => 'edit']) <span>Editor de EpicStudio<small>Creá y editá con nuestro partner</small></span></a></li>
+                        <li><a href="{{ route('epic') }}#activar">@include('nav-icon', ['icon' => 'publish']) <span>Publicar un sitio<small>Conectá el alojamiento desde tu panel</small></span></a></li>
+                    </ul>
+                </details>
+                <details class="nav-menu" name="hostino-menu">
+                    <summary>@include('nav-icon', ['icon' => 'server']) Hosting</summary>
+                    <ul class="nav-panel">
+                        <li><a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) <span>Hosting web<small>Qué incluye tu alojamiento</small></span></a></li>
+                        <li><a href="{{ route('hosting.plans') }}#planes">@include('nav-icon', ['icon' => 'compare']) <span>Comparar planes<small>Precios mensuales, anuales y renovaciones</small></span></a></li>
+                        <li><a href="{{ route('help') }}#facturacion">@include('nav-icon', ['icon' => 'billing']) <span>Gestionar mi plan<small>Ubicá tu suscripción y su estado</small></span></a></li>
+                    </ul>
+                </details>
+                <a class="nav-direct" href="{{ route('help') }}#correo">@include('nav-icon', ['icon' => 'mail']) Correo</a>
+                <details class="nav-menu" name="hostino-menu">
+                    <summary>@include('nav-icon', ['icon' => 'help']) Ayuda</summary>
+                    <ul class="nav-panel">
+                        <li><a href="{{ route('help') }}">@include('nav-icon', ['icon' => 'help']) <span>Centro de ayuda</span></a></li>
+                        <li><a href="{{ route('help') }}#publicacion">@include('nav-icon', ['icon' => 'publish']) <span>Ayuda para publicar</span></a></li>
+                        <li><a href="{{ route('help') }}#dominios">@include('nav-icon', ['icon' => 'globe']) <span>Ayuda con dominios</span></a></li>
+                    </ul>
+                </details>
+            </nav>
+            <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
+        </div>
+    </header>
+    <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div class="footer-brand">
+                <a class="brand" href="{{ route('home') }}">hostino<span class="brand-dot">.</span></a>
+                <p>Hosting administrado y dominios.</p>
+                <div class="theme-picker" role="group" aria-label="Tema del sitio" data-theme-picker hidden>
+                    <button type="button" data-theme-choice="system" aria-label="Tema del sistema" title="Sistema" aria-pressed="true">@include('nav-icon', ['icon' => 'window'])</button>
+                    <button type="button" data-theme-choice="light" aria-label="Tema claro" title="Claro" aria-pressed="false">@include('nav-icon', ['icon' => 'sun'])</button>
+                    <button type="button" data-theme-choice="dark" aria-label="Tema oscuro" title="Oscuro" aria-pressed="false">@include('nav-icon', ['icon' => 'moon'])</button>
+                </div>
+            </div>
+            <nav aria-labelledby="footer-hosting">
+                <h2 id="footer-hosting">Hosting</h2>
+                <a href="{{ route('hosting.plans') }}">Hosting web</a>
+                <a href="{{ route('hosting.plans') }}#planes">Planes y renovaciones</a>
+                <a href="{{ route('epic') }}#activar">Activar alojamiento</a>
+            </nav>
+            <nav aria-labelledby="footer-domains">
+                <h2 id="footer-domains">Dominios</h2>
+                <a href="{{ route('domains') }}#direccion-incluida">Dirección incluida</a>
+                <a href="{{ route('domains') }}#dominio-propio">Conectar un dominio</a>
+                <a href="{{ route('domains') }}#registro">Registrar un dominio</a>
+            </nav>
+            <nav aria-labelledby="footer-support">
+                <h2 id="footer-support">Recursos</h2>
+                <a href="{{ route('help') }}">Centro de ayuda</a>
+                <a href="{{ route('help') }}#correo">Correo empresarial</a>
+                <a href="{{ route('help') }}#facturacion">Facturación</a>
+            </nav>
+            <nav aria-labelledby="footer-account">
+                <h2 id="footer-account">Cuenta e integración</h2>
+                <a href="{{ route('epic') }}">Hostino y EpicStudio</a>
+                <a href="{{ route('epic') }}#activar">Cómo publicar</a>
+                <a href="{{ route('dashboard') }}">Entrar a mi cuenta</a>
+            </nav>
+        </div>
+        <div class="shell footer-bottom">
+            <span>© {{ now()->year }} Hostino</span>
+            <nav class="footer-legal" aria-label="Información legal y privacidad">
+                @foreach ([
+                    'privacy' => 'Política de privacidad',
+                    'security' => 'Reportar un problema de seguridad',
+                    'terms' => 'Términos de uso',
+                    'trademark' => 'Uso de marca',
+                    'privacy.choices' => 'Opciones de privacidad',
+                ] as $routeName => $label)
+                    <a href="{{ route($routeName) }}" @if(request()->routeIs($routeName)) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+        </div>
+    </footer>
+    @stack('scripts')
 </body>
 </html>

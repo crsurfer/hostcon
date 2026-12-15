@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\HostedSite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Stripe\ApiRequestor;
@@ -14,25 +16,40 @@ final class HostingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_catalog_links_to_hosting_domains_and_help(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee(route('dashboard'))
+            ->assertSee(route('hosting.plans'))
+            ->assertSee(route('domains'))
+            ->assertSee(route('help'));
+        $this->get('/hosting')->assertOk()->assertSee('US$84.99');
+        $this->get('/dominios')->assertOk()->assertSee('Dominio propio');
+        $this->get('/ayuda')->assertOk()->assertSee('Facturación');
+    }
+
     public function test_signed_ticket_opens_separate_checkout_and_reports_state(): void
     {
         config(['hostcon.simulate' => true]);
         Http::fake([config('hostcon.mysite_url').'/api/hostcon/status' => Http::response(null, 204)]);
         $siteId = (string) Str::ulid();
 
-        $this->get('/')->assertOk()->assertSee('HOSTCON');
-        $this->get('/activacion')->assertNotFound();
+        $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$8.99')->assertSee('US$74.99');
+        $this->get('/epic')->assertOk()->assertSee('Alianza con EpicStudio')->assertSee(config('hostcon.mysite_url'));
+        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta');
+        $this->get('/activacion')->assertRedirect('/dashboard/hosting');
         $this->postJson('/api/mysite/handoffs', [])->assertForbidden();
         $ticket = $this->issueTicket($siteId);
-        $this->get('/acceso/'.$ticket)->assertRedirect('/activacion');
+        $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
         $this->get('/acceso/'.$ticket)->assertNotFound();
-        $this->get('/activacion')->assertOk()->assertSee('Estudio Aurora');
+        $this->get('/dashboard')->assertOk()->assertSee('Estudio Aurora');
+        $this->get('/dashboard/hosting')->assertOk()->assertSee('Estudio Aurora');
 
-        $this->post('/activacion', ['site_id' => $siteId, 'interval' => 'yearly'])->assertRedirect('/activacion');
+        $this->post('/dashboard/hosting/checkout', ['site_id' => $siteId, 'interval' => 'yearly'])->assertRedirect('/dashboard/hosting');
         $this->assertDatabaseHas('hosted_sites', ['id' => $siteId, 'status' => 'active', 'interval' => 'yearly']);
         Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && $request['status'] === 'active' && $request['revision'] === 1);
 
-        $this->post('/gestionar', ['site_id' => $siteId])->assertRedirect('/activacion');
+        $this->post('/dashboard/billing/portal', ['site_id' => $siteId])->assertRedirect('/dashboard/hosting');
         $this->assertSame('canceled', HostedSite::query()->findOrFail($siteId)->status);
         Http::assertSent(fn ($request): bool => $request['status'] === 'canceled' && $request['revision'] === 2);
     }
@@ -44,8 +61,8 @@ final class HostingTest extends TestCase
         $first = (string) Str::ulid();
         $second = (string) Str::ulid();
 
-        $this->get('/acceso/'.$this->issueTicket($first))->assertRedirect('/activacion');
-        $this->get('/acceso/'.$this->issueTicket($second))->assertRedirect('/activacion');
+        $this->get('/acceso/'.$this->issueTicket($first))->assertRedirect('/dashboard/hosting');
+        $this->get('/acceso/'.$this->issueTicket($second))->assertRedirect('/dashboard/hosting');
 
         $this->post('/activacion', ['site_id' => $first, 'interval' => 'yearly'])->assertConflict();
         $this->post('/gestionar', ['site_id' => $first])->assertConflict();
@@ -95,6 +112,73 @@ final class HostingTest extends TestCase
 
         $this->assertSame('active', $site->refresh()->status);
         Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && $request['status'] === 'active');
+    }
+
+    public function test_dns_changes_are_scoped_to_the_paid_site_in_the_session(): void
+    {
+        $siteId = (string) Str::ulid();
+        $ticket = $this->issueTicket($siteId);
+        $site = HostedSite::query()->findOrFail($siteId);
+        $zone = str_repeat('a', 32);
+        $record = str_repeat('b', 32);
+        $provider = 'https://api.cloudflare.com/client/v4/zones/'.$zone.'/dns_records';
+        $endpoint = '/dashboard/domains/dns';
+        $site->update(['managed_domain' => 'aurora.example', 'cloudflare_zone_id' => $zone, 'status' => 'active']);
+        config(['hostcon.cloudflare_dns_token' => 'scoped-test-token']);
+        Http::preventStrayRequests();
+        Http::fake([
+            $provider.'?*' => Http::response([
+                'success' => true,
+                'result' => [['id' => $record, 'type' => 'TXT', 'name' => 'aurora.example', 'content' => 'example-token', 'ttl' => 1]],
+                'result_info' => ['total_pages' => 1],
+            ]),
+            $provider.'*' => Http::response(['success' => true, 'result' => ['id' => $record]]),
+        ]);
+
+        $this->get($endpoint)->assertNotFound();
+        $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
+        $this->get($endpoint)->assertForbidden();
+        Http::assertNothingSent();
+
+        $site->update(['stripe_subscription_id' => 'sub_dns_paid']);
+        $this->get($endpoint)->assertOk()->assertSee('example-token');
+        $payload = ['site_id' => $siteId, 'type' => 'TXT', 'name' => '@', 'content' => 'verification', 'ttl' => 1, 'zone' => str_repeat('f', 32)];
+        $this->post($endpoint, ['site_id' => (string) Str::ulid()] + $payload)->assertConflict();
+        $this->post($endpoint, $payload)->assertRedirect($endpoint);
+        $this->patch($endpoint.'/'.$record, ['name' => '_dmarc'] + $payload)->assertRedirect($endpoint);
+        $this->delete($endpoint.'/'.$record, ['site_id' => $siteId, 'confirm_delete' => 'on'])->assertRedirect($endpoint);
+        Http::assertSentCount(4);
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST' && $request->url() === $provider
+            && $request['name'] === 'aurora.example' && $request->hasHeader('Authorization', 'Bearer scoped-test-token'));
+        Http::assertSent(fn ($request): bool => $request->method() === 'PATCH' && $request->url() === $provider.'/'.$record
+            && $request['name'] === '_dmarc.aurora.example');
+    }
+
+    public function test_legal_pages_are_linked_and_requests_are_stored_encrypted(): void
+    {
+        foreach (['privacy', 'security', 'terms', 'trademark', 'privacy.choices'] as $routeName) {
+            $this->get('/')->assertOk()->assertSee(route($routeName));
+            $this->get(route($routeName))->assertOk()->assertSee('aria-current="page"', false);
+        }
+
+        $this->get('/security')->assertHeader('Cache-Control', 'no-store, private');
+        $this->post('/security', ['email' => 'invalid', 'message' => 'abc'])
+            ->assertRedirect(route('security').'#contacto')->assertSessionHasErrors(['email', 'message']);
+        $this->assertDatabaseCount('trust_requests', 0);
+
+        $details = ['email' => 'reporter@example.com', 'message' => 'Encontré un problema de prueba.'];
+        foreach (['security', 'privacy'] as $category) {
+            $this->post(route($category.'.submit'), $details)
+                ->assertRedirect(route($category).'#contacto')->assertSessionHas('trust_reference');
+            $record = DB::table('trust_requests')->where('category', $category)->sole();
+            $this->assertNotSame($details['email'], $record->email);
+            $this->assertNotSame($details['message'], $record->message);
+            $this->assertSame($details['email'], Crypt::decryptString($record->email));
+            $this->assertSame($details['message'], Crypt::decryptString($record->message));
+        }
+
+        $this->artisan('hostino:trust-requests', ['reference' => $record->id, '--reviewed' => true])->assertSuccessful();
+        $this->assertNotNull(DB::table('trust_requests')->where('id', $record->id)->value('reviewed_at'));
     }
 
     private function issueTicket(string $siteId): string

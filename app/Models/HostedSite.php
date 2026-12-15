@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 final class HostedSite extends Model
 {
+    public function hasPaidHosting(): bool
+    {
+        return $this->status === 'active' && $this->stripe_subscription_id !== null;
+    }
+
     public $incrementing = false;
 
     protected $keyType = 'string';
