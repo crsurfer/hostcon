@@ -9,7 +9,7 @@
 
 :root {
     color-scheme: light dark;
-    --on-accent: #fffdf9;
+    --on-accent: #fff;
     --menu-shadow: light-dark(#28252d21, #100d19aa);
     --rack: light-dark(#fffdf9, #27262d);
     --tint: light-dark(#fff6ee, #242028);
@@ -356,11 +356,6 @@ h1 + p, h2 + p { margin-top: 1rem; }
 }
 .hero h1 { font-size: clamp(2.5rem, 5.13vw, 4.2rem); line-height: 1.055; letter-spacing: -.035em; text-wrap: initial; }
 .hero .lead { max-width: 43ch; margin-top: 1.45rem; text-wrap: pretty; }
-.header-row .button-nav, .hero .button {
-    --button-fill: var(--accent);
-    --button-hover: var(--accent);
-    --on-accent: var(--night);
-}
 .hero .button { padding: 1rem 1.4rem; }
 .hero .text-link { text-decoration-thickness: 1px; text-underline-offset: .33em; }
 .hero .text-link:hover { color: var(--accent-text); }
