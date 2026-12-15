@@ -282,15 +282,16 @@ h1 + p, h2 + p { margin-top: 1rem; }
 
 .site-header { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.header-domain-search {
+.domain-search-section { padding-block: clamp(1.15rem, 3vw, 2.2rem); border-block-end: 1px solid var(--line); background: var(--raised); }
+.domain-search-form {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem;
-    margin-block: .45rem 1rem; padding: .35rem .35rem .35rem .9rem;
-    border: 1px solid var(--line); border-radius: .6rem; background: var(--raised);
+    padding: .5rem .5rem .5rem 1rem;
+    border: 1px solid var(--line); border-radius: .65rem; background: var(--surface);
 }
-.header-domain-search .nav-icon { color: var(--accent-text); }
-.header-domain-search input { width: 100%; min-height: 2.75rem; padding: .55rem .2rem; color: var(--ink); background: transparent; border: 0; }
-.header-domain-search input::placeholder { color: var(--muted); }
-.header-domain-search .button { padding: .55rem .8rem; font-size: .92rem; white-space: nowrap; }
+.domain-search-form .nav-icon { color: var(--accent-text); }
+.domain-search-form input { width: 100%; min-height: 2.75rem; padding: .55rem .2rem; color: var(--ink); background: transparent; border: 0; }
+.domain-search-form input::placeholder { color: var(--muted); }
+.domain-search-form .button { padding: .55rem .9rem; font-size: .92rem; white-space: nowrap; }
 .storefront { max-width: 68rem; margin-inline: auto; }
 .storefront h1 { margin-block: .6rem 1rem; font-size: clamp(2.3rem, 5vw, 4rem); }
 .storefront .sandbox-note { width: fit-content; padding: .65rem .9rem; border-inline-start: 3px solid var(--accent); background: var(--accent-wash); color: var(--ink); font-size: .9rem; }
@@ -318,8 +319,8 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .trust-form .checkbox-label input { width: auto; }
 .quiet-button { border: 0; padding: .25rem; color: var(--accent-text); background: transparent; cursor: pointer; text-decoration: underline; }
 @media (max-width: 31rem) {
-    .header-domain-search { grid-template-columns: auto minmax(0, 1fr); padding: .4rem .6rem; }
-    .header-domain-search .button { grid-column: 1 / -1; }
+    .domain-search-form { grid-template-columns: auto minmax(0, 1fr); padding: .5rem .65rem; }
+    .domain-search-form .button { grid-column: 1 / -1; }
     .domain-choice { flex-basis: 100%; justify-content: space-between; }
 }
 .header-row { position: relative; min-height: 4.85rem; }

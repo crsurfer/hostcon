@@ -43,8 +43,8 @@
             </nav>
             <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
         </div>
-        @include('domain-search')
     </header>
+    @include('domain-search')
     <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>
     <footer class="site-footer">
         <div class="shell footer-grid">
