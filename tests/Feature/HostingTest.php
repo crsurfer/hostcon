@@ -36,7 +36,7 @@ final class HostingTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$8.99')->assertSee('US$74.99');
         $this->get('/epic')->assertOk()->assertSee('Alianza con EpicStudio')->assertSee(config('hostcon.mysite_url'));
-        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta');
+        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta')->assertSee(rtrim(config('hostcon.mysite_url'), '/').'/dashboard');
         $this->get('/activacion')->assertRedirect('/dashboard/hosting');
         $this->postJson('/api/mysite/handoffs', [])->assertForbidden();
         $ticket = $this->issueTicket($siteId);

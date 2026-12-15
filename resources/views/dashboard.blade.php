@@ -16,13 +16,16 @@
                     'canceled' => 'Suscripción cancelada.',
                     default => 'Tu sitio todavía no tiene alojamiento activo.',
                 } }}</p>
-                <a class="button" href="{{ route('hosting.show') }}">{{ $site->status === 'active' ? 'Gestionar hosting' : 'Ver mi plan' }}</a>
+                <div class="actions">
+                    <a class="button" href="{{ route('hosting.show') }}">{{ $site->status === 'active' ? 'Gestionar hosting' : 'Ver mi plan' }}</a>
+                    <a class="text-link" href="{{ rtrim(config('hostcon.mysite_url'), '/') }}/dashboard">Cambiar de sitio</a>
+                </div>
             </div>
         @else
             <h1>Mi cuenta</h1>
-            <p class="lead">Para entrar al panel, abrí tu sitio en EpicStudio y seleccioná la opción de alojamiento.</p>
+            <p class="lead">Entrá con tu cuenta de EpicStudio y elegí el sitio cuyo alojamiento querés gestionar.</p>
             <div class="actions">
-                <a class="button" href="{{ route('epic') }}#activar">Ver cómo activar mi cuenta</a>
+                <a class="button" href="{{ rtrim(config('hostcon.mysite_url'), '/') }}/dashboard">Continuar con EpicStudio</a>
                 <a class="text-link" href="{{ route('hosting.plans') }}">Ver planes de hosting</a>
             </div>
         @endif
