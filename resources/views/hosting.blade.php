@@ -8,6 +8,8 @@
     <p>Dirección incluida <strong>{{ $site->hostname }}</strong></p>
     @if ($simulated)
         <p role="status">Modo de prueba. El checkout simulado no genera cargos.</p>
+    @elseif ($sandbox)
+        <p role="status">Stripe Sandbox. Usá una tarjeta de prueba. Esta sesión no genera cargos reales.</p>
     @endif
     @if ($site->status === 'active' || ($site->stripe_subscription_id !== null && $site->status === 'inactive'))
         <p role="status">{{ $site->status === 'active' ? 'Tu alojamiento está activo.' : 'Tu alojamiento requiere atención.' }}</p>

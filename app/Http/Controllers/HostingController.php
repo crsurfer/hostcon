@@ -73,6 +73,7 @@ final class HostingController extends Controller
         return response()->view('hosting', [
             'site' => $site,
             'simulated' => $simulated,
+            'sandbox' => ! $simulated && $billing->available() && str_contains((string) config('hostcon.stripe_secret'), '_test_'),
             'checkoutAvailable' => $checkoutAvailable,
             'monthlyAvailable' => $checkoutAvailable && in_array('monthly', $intervals, true),
             'yearlyAvailable' => $checkoutAvailable && in_array('yearly', $intervals, true)

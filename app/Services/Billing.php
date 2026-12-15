@@ -101,7 +101,7 @@ final class Billing
             'line_items' => [[
                 'quantity' => 1,
                 'price_data' => [
-                    'currency' => 'usd', 'product_data' => ['name' => 'HOSTCON Hosting'],
+                    'currency' => 'usd', 'product_data' => ['name' => 'Hostino Hosting'],
                     'unit_amount' => config('hostcon.'.($yearly ? 'yearly' : 'monthly')),
                     'recurring' => ['interval' => $yearly ? 'year' : 'month'],
                 ],
