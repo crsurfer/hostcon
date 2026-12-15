@@ -96,22 +96,18 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .theme-picker button[aria-pressed="true"] { color: var(--accent-text); border-color: var(--accent-text); background: var(--accent-wash); }
 
 .closing {
-    margin-block: clamp(2.5rem, 6vw, 5rem);
-    overflow: clip;
-    border: 1px solid var(--line);
-    border-radius: .95rem;
+    margin-block-start: clamp(2.5rem, 6vw, 5rem);
+    border-top: 1px solid var(--line);
     color: var(--ink);
-    background: var(--surface);
 }
 .closing-main {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     align-items: center;
     gap: clamp(1.4rem, 5vw, 4rem);
-    padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 5vw, 4rem);
-    background: radial-gradient(color-mix(in srgb, var(--accent) 14%, var(--line)) .8px, transparent 1px) center / 16px 16px, var(--tint);
+    padding-block: clamp(2rem, 4vw, 3.5rem);
 }
-.closing-main h2 { text-wrap: pretty; }
+.closing-main h2 { text-wrap: balance; }
 .closing-main p { max-width: 43ch; color: var(--muted); }
 .closing-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: .85rem; margin-top: 1.7rem; }
 .closing-art { display: block; width: 100%; max-width: 29rem; justify-self: center; }
@@ -148,7 +144,8 @@ h1 + p, h2 + p { margin-top: 1rem; }
 }
 .closing-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.15rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); text-decoration: none; }
 .closing-link:hover { background: var(--accent-wash); border-color: var(--accent-border); }
-.closing-topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.closing-links { background: var(--section-gradient); border-top: 1px solid var(--line); }
+.closing-topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .closing-topics a { display: flex; align-items: center; gap: .65rem; padding: .95rem clamp(.8rem, 2vw, 1.55rem); text-decoration: none; font-size: .9rem; }
 .closing-topics a + a { border-inline-start: 1px solid var(--line); }
 .closing-topics a:hover { background: var(--accent-wash); text-decoration: underline; }
@@ -163,7 +160,7 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .button:hover { background: var(--button-hover); }
 .text-link { font-weight: 700; }
 
-.quick-links { border-block: 1px solid var(--line); background: var(--surface); }
+.quick-links { border-block: 1px solid var(--line); }
 .quick-links-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .quick-links a { display: grid; gap: .24rem; padding: 1.1rem clamp(.5rem, 2vw, 1.2rem); text-decoration: none; }
 .quick-links a + a { border-inline-start: 1px solid var(--line); }
@@ -213,7 +210,7 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .price span { font-size: .9rem; font-weight: 550; letter-spacing: 0; color: var(--muted); }
 .plan p:not(.price) { color: var(--muted); margin-block: .5rem 0; }
 .plan .button { margin-top: 1rem; }
-.domain-band { background: var(--accent-wash); border-block: 1px solid var(--line); }
+.domain-band { border-block: 1px solid var(--line); }
 .domain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.4rem, 6vw, 5rem); align-items: start; }
 .builder-grid, .services-grid { display: grid; grid-template-columns: 1fr .88fr; align-items: start; gap: clamp(1.45rem, 6vw, 4.5rem); }
 .builder-steps { margin: 0; padding-inline-start: 1.65rem; }
@@ -299,12 +296,19 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .main-nav .nav-panel a:hover, .main-nav .nav-panel a:focus-visible { background: var(--accent-wash); }
 
 .marketing {
+    --section-gradient: linear-gradient(112deg, var(--paper) 26%, var(--tint));
+    --dot-pattern: radial-gradient(var(--line) .85px, transparent 1px) center / 16px 16px;
     --rule: color-mix(in srgb, var(--accent) 23%, var(--line));
 }
 .marketing :is(h1, h2, h3) { min-width: 0; overflow-wrap: break-word; }
 .marketing h2 { letter-spacing: -.03em; }
 .marketing :is(.network-intro, .builder-grid, .domain-grid, .services-grid, .comparison-heading, #ejemplos) h2::before { content: ""; display: block; width: 2.6rem; height: 3px; background: var(--accent); margin-bottom: 1.3rem; }
-.hero { background: linear-gradient(112deg, var(--paper) 26%, var(--tint)); }
+.marketing > :is(.hero, .network-section, .quick-links, .domain-band) {
+    background: var(--section-gradient);
+}
+.marketing > :is(.comparison, .closing) {
+    background: var(--dot-pattern), var(--section-gradient);
+}
 .hero-grid {
     display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
     align-items: center; gap: 2rem; padding-block: clamp(2rem, 4.6vw, 4.6rem);
@@ -332,7 +336,7 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .network-intro { max-width: 26rem; }
 .globe-stage {
     display: grid; place-items: center; margin: 0;
-    background: radial-gradient(var(--line) .85px, transparent 1px) center / 1.05rem 1.05rem;
+    background: var(--dot-pattern);
 }
 .globe-stage canvas { display: block; width: min(100%, 53rem); aspect-ratio: 720 / 470; cursor: grab; touch-action: pan-y; }
 .globe-stage canvas:active { cursor: grabbing; }
@@ -346,7 +350,6 @@ h1 + p, h2 + p { margin-top: 1rem; }
 
 .comparison {
     scroll-margin-top: 1rem;
-    background: radial-gradient(var(--line) 1px, transparent 1px) center / 1.05rem 1.05rem, var(--raised);
     border-block: 1px solid var(--line);
 }
 .comparison-heading { margin-bottom: 1.4rem; }
@@ -381,7 +384,7 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .comparison-intro h3 { font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -.035em; text-wrap: balance; line-height: 1.12; margin-bottom: 1rem; }
 .comparison-intro p { max-width: 43ch; }
 .service-visual { min-width: 0; }
-.service-art { display: block; width: 100%; max-width: 27rem; margin: 0 auto .65rem; background: radial-gradient(var(--line) .8px, transparent 1px) center / 16px 16px; }
+.service-art { display: block; width: 100%; max-width: 27rem; margin: 0 auto .65rem; background: var(--dot-pattern); }
 .comparison-intro p, .comparison-options article > p:not(.comparison-price) { color: var(--muted); }
 .comparison-flow {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto auto minmax(0, 1fr); align-items: center;

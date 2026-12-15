@@ -119,8 +119,8 @@
         <p class="actions"><a class="text-link" href="{{ route('help') }}">Ir al centro de ayuda</a></p>
     </section>
 
-    <section class="shell closing" aria-labelledby="closing-heading">
-        <div class="closing-main">
+    <section class="closing" aria-labelledby="closing-heading">
+        <div class="shell closing-main">
             <div>
                 <h2 id="closing-heading">Tu web merece su propia dirección.</h2>
                 <p>Elegí tu alojamiento, conectá el dominio de tu negocio y publicá tu sitio cuando esté listo.</p>
@@ -131,10 +131,12 @@
             </div>
             @include('closing-illustration')
         </div>
-        <div class="closing-topics" aria-label="Opciones de Hostino">
-            <a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) Hosting administrado</a>
-            <a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) Direcciones y dominios</a>
-            <a href="{{ route('epic') }}">@include('nav-icon', ['icon' => 'window']) Integración con EpicStudio</a>
+        <div class="closing-links">
+            <div class="shell closing-topics" aria-label="Opciones de Hostino">
+                <a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) Hosting administrado</a>
+                <a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) Direcciones y dominios</a>
+                <a href="{{ route('epic') }}">@include('nav-icon', ['icon' => 'window']) Integración con EpicStudio</a>
+            </div>
         </div>
     </section>
 @endsection
