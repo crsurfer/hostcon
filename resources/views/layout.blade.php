@@ -20,16 +20,7 @@
                         <li><a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) <span>Opciones de dominio<small>Elegí la dirección de tu sitio</small></span></a></li>
                         <li><a href="{{ route('domains') }}#direccion-incluida">@include('nav-icon', ['icon' => 'pointer']) <span>Dirección incluida<small>Empezá con el nombre de tu plan</small></span></a></li>
                         <li><a href="{{ route('domains') }}#dominio-propio">@include('nav-icon', ['icon' => 'link']) <span>Conectar un dominio<small>Usá el nombre que ya tenés</small></span></a></li>
-                        <li><a href="{{ route('domains') }}#registro">@include('nav-icon', ['icon' => 'plus']) <span>Registrar un dominio<small>Consultá opciones desde tu sitio</small></span></a></li>
-                    </ul>
-                </details>
-                <details class="nav-menu" name="hostino-menu">
-                    <summary>@include('nav-icon', ['icon' => 'window']) Sitios web</summary>
-                    <ul class="nav-panel">
-                        <li><a href="{{ route('home') }}#crear-sitio">@include('nav-icon', ['icon' => 'window']) <span>Creación de sitios<small>De la idea al contenido de tu web</small></span></a></li>
-                        <li><a href="{{ route('home') }}#ejemplos">@include('nav-icon', ['icon' => 'grid']) <span>Ideas para tu página<small>Servicios, negocios locales y portafolios</small></span></a></li>
-                        <li><a href="{{ route('epic') }}">@include('nav-icon', ['icon' => 'edit']) <span>Editor de EpicStudio<small>Creá y editá con nuestro partner</small></span></a></li>
-                        <li><a href="{{ route('epic') }}#activar">@include('nav-icon', ['icon' => 'publish']) <span>Publicar un sitio<small>Conectá el alojamiento desde tu panel</small></span></a></li>
+                        <li><a href="{{ route('storefront.search') }}">@include('nav-icon', ['icon' => 'plus']) <span>Buscar un dominio<small>Compará nombres y extensiones</small></span></a></li>
                     </ul>
                 </details>
                 <details class="nav-menu" name="hostino-menu">
@@ -52,6 +43,7 @@
             </nav>
             <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
         </div>
+        @include('domain-search')
     </header>
     <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>
     <footer class="site-footer">
@@ -69,13 +61,13 @@
                 <h2 id="footer-hosting">Hosting</h2>
                 <a href="{{ route('hosting.plans') }}">Hosting web</a>
                 <a href="{{ route('hosting.plans') }}#planes">Planes y renovaciones</a>
-                <a href="{{ route('epic') }}#activar">Activar alojamiento</a>
+                <a href="{{ route('dashboard') }}">Gestionar mi hosting</a>
             </nav>
             <nav aria-labelledby="footer-domains">
                 <h2 id="footer-domains">Dominios</h2>
                 <a href="{{ route('domains') }}#direccion-incluida">Dirección incluida</a>
                 <a href="{{ route('domains') }}#dominio-propio">Conectar un dominio</a>
-                <a href="{{ route('domains') }}#registro">Registrar un dominio</a>
+                <a href="{{ route('storefront.search') }}">Buscar un dominio</a>
             </nav>
             <nav aria-labelledby="footer-support">
                 <h2 id="footer-support">Recursos</h2>
@@ -84,9 +76,9 @@
                 <a href="{{ route('help') }}#facturacion">Facturación</a>
             </nav>
             <nav aria-labelledby="footer-account">
-                <h2 id="footer-account">Cuenta e integración</h2>
-                <a href="{{ route('epic') }}">Hostino y EpicStudio</a>
-                <a href="{{ route('epic') }}#activar">Cómo publicar</a>
+                <h2 id="footer-account">Hostino</h2>
+                <a href="{{ route('epic') }}">Colaboraciones</a>
+                <a href="{{ route('help') }}#publicacion">Cómo publicar</a>
                 <a href="{{ route('dashboard') }}">Entrar a mi cuenta</a>
             </nav>
         </div>

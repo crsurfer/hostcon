@@ -18,16 +18,25 @@
                 } }}</p>
                 <div class="actions">
                     <a class="button" href="{{ route('hosting.show') }}">{{ $site->status === 'active' ? 'Gestionar hosting' : 'Ver mi plan' }}</a>
-                    <a class="text-link" href="{{ rtrim(config('hostcon.mysite_url'), '/') }}/dashboard">Cambiar de sitio</a>
                 </div>
             </div>
         @else
             <h1>Mi cuenta</h1>
-            <p class="lead">Entrá con tu cuenta de EpicStudio y elegí el sitio cuyo alojamiento querés gestionar.</p>
-            <div class="actions">
-                <a class="button" href="{{ rtrim(config('hostcon.mysite_url'), '/') }}/dashboard">Continuar con EpicStudio</a>
-                <a class="text-link" href="{{ route('hosting.plans') }}">Ver planes de hosting</a>
-            </div>
+            @auth
+                <p class="lead">Tus pedidos de dominios y alojamiento.</p>
+                @include('storefront-orders')
+                <div class="actions">
+                    <a class="button" href="{{ route('storefront.search') }}">Buscar un dominio</a>
+                    <a class="text-link" href="{{ route('dashboard.domains') }}">Mis dominios</a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="quiet-button" type="submit">Cerrar sesión</button></form>
+                </div>
+            @else
+                <p class="lead">Entrá a Hostino para consultar tus pedidos y gestionar tus servicios.</p>
+                <div class="actions">
+                    <a class="button" href="{{ route('login') }}">Iniciar sesión</a>
+                    <a class="text-link" href="{{ route('register') }}">Crear cuenta</a>
+                </div>
+            @endauth
         @endif
     </div>
 @endsection

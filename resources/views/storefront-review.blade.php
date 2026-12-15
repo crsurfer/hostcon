@@ -1,0 +1,34 @@
+@extends('layout')
+
+@section('title', 'Revisá tu pedido · Hostino')
+
+@section('content')
+    <div class="storefront">
+        <a class="text-link" href="{{ route('storefront.plan') }}">Cambiar plan</a>
+        <h1>Revisá tu pedido</h1>
+        <div class="cart-summary">
+            <dl>
+                <div><dt>{{ $cart['name'] }} <small>Registro por un año</small></dt><dd>US${{ number_format($cart['initial'] / 100, 2) }}</dd></div>
+                <div><dt>Hosting {{ $cart['interval'] === 'yearly' ? 'anual' : 'mensual' }}</dt><dd>US${{ number_format($hosting / 100, 2) }}</dd></div>
+                <div><dt>Total inicial</dt><dd>US${{ number_format(($cart['initial'] + $hosting) / 100, 2) }}</dd></div>
+            </dl>
+            <p>El hosting se renueva por US${{ number_format(config('hostcon.'.$cart['interval']) / 100, 2) }} {{ $cart['interval'] === 'yearly' ? 'al año' : 'al mes' }}.</p>
+            <p>La referencia de renovación del dominio es US${{ number_format($cart['renewal'] / 100, 2) }} al año. La fecha prevista para iniciar la renovación se calcula 40 días antes del vencimiento.</p>
+        </div>
+        @if ($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
+        @if (! $ready)
+            <p role="status">El checkout todavía no está habilitado.</p>
+        @else
+            <p class="sandbox-note">Stripe Sandbox. No se mueve dinero real, no se registra el dominio y no se efectúan renovaciones.</p>
+            @auth
+                <form class="checkout-confirm" method="POST" action="{{ route('storefront.checkout') }}">
+                    @csrf
+                    <label><input type="checkbox" name="confirmed" required> Revisé el total y las condiciones de renovación.</label>
+                    <button class="button" type="submit">Continuar a Stripe</button>
+                </form>
+            @else
+                <div class="actions"><a class="button" href="{{ route('register') }}">Crear cuenta y continuar</a><a class="text-link" href="{{ route('login') }}">Ya tengo cuenta</a></div>
+            @endauth
+        @endif
+    </div>
+@endsection

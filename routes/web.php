@@ -1,14 +1,32 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DnsController;
 use App\Http\Controllers\HostingController;
+use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\TrustRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 Route::view('/hosting', 'hosting-plans')->name('hosting.plans');
 Route::view('/dominios', 'domains')->name('domains');
+Route::get('/dominios/buscar', [StorefrontController::class, 'search'])->middleware('throttle:40,1')->name('storefront.search');
+Route::post('/carrito/dominio', [StorefrontController::class, 'select'])->middleware('throttle:20,1')->name('storefront.select');
+Route::get('/carrito/hosting', [StorefrontController::class, 'plan'])->name('storefront.plan');
+Route::post('/carrito/hosting', [StorefrontController::class, 'choosePlan'])->name('storefront.choose-plan');
+Route::get('/checkout', [StorefrontController::class, 'review'])->name('storefront.review');
+Route::middleware('auth')->group(function (): void {
+    Route::post('/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:8,1')->name('storefront.checkout');
+    Route::get('/pedidos/{order}', [StorefrontController::class, 'order'])->whereUlid('order')->name('storefront.order');
+    Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
+});
+Route::middleware('guest')->group(function (): void {
+    Route::view('/login', 'account-access', ['registering' => false])->name('login');
+    Route::view('/register', 'account-access', ['registering' => true])->name('register');
+    Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+    Route::post('/register', [AccountController::class, 'register'])->middleware('throttle:5,1')->name('register.submit');
+});
 Route::view('/ayuda', 'help')->name('help');
 Route::view('/epic', 'epic')->name('epic');
 Route::view('/privacy', 'privacy')->middleware('cache.headers:no_store')->name('privacy');

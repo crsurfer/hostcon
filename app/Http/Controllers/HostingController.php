@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\HostedSite;
 use App\Services\Billing;
 use App\Services\MysiteBridge;
+use App\Services\StorefrontCheckout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -113,7 +114,7 @@ final class HostingController extends Controller
         return redirect()->away($portal->url);
     }
 
-    public function stripe(Request $request, Billing $billing): Response
+    public function stripe(Request $request, Billing $billing, StorefrontCheckout $storefront): Response
     {
         abort_unless($billing->available(), 404);
         try {
@@ -123,7 +124,12 @@ final class HostingController extends Controller
             abort(400);
         }
         abort_unless($event->livemode === str_contains(config('hostcon.stripe_secret'), '_live_'), 400);
-        $billing->acceptEvent($event->type, $event->data->object->toArray());
+        $object = $event->data->object->toArray();
+        if (isset($object['metadata']['storefront_order'])) {
+            $storefront->accept($event->type, $object);
+        } else {
+            $billing->acceptEvent($event->type, $object);
+        }
 
         return response()->noContent();
     }

@@ -6,7 +6,7 @@
     <p class="lead">Condiciones de uso del alojamiento, la cuenta y las herramientas de dominios de Hostino.</p>
     <section>
         <h2>Alojamiento y publicación</h2>
-        <p>El alojamiento se contrata por sitio. Podés iniciarlo desde el panel de EpicStudio y gestionar el plan en Hostino. La disponibilidad para publicar depende del estado del alojamiento. Usá el sitio y el panel para servicios y contenidos que tengas autorización para administrar.</p>
+        <p>El alojamiento se contrata por sitio. Podés iniciar el pedido y consultar su estado en tu cuenta de Hostino. Usá el sitio y el panel para servicios y contenidos que tengas autorización para administrar.</p>
     </section>
     <section>
         <h2>Precios y renovaciones</h2>

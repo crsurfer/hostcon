@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\HostedSite;
+use App\Models\StorefrontOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ final class HostingTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$8.99')->assertSee('US$74.99');
         $this->get('/epic')->assertOk()->assertSee('Alianza con EpicStudio')->assertSee(config('hostcon.mysite_url'));
-        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta')->assertSee(rtrim(config('hostcon.mysite_url'), '/').'/dashboard');
+        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta')->assertSee(route('login'));
         $this->get('/activacion')->assertRedirect('/dashboard/hosting');
         $this->postJson('/api/mysite/handoffs', [])->assertForbidden();
         $ticket = $this->issueTicket($siteId);
@@ -179,6 +180,79 @@ final class HostingTest extends TestCase
 
         $this->artisan('hostino:trust-requests', ['reference' => $record->id, '--reviewed' => true])->assertSuccessful();
         $this->assertNotNull(DB::table('trust_requests')->where('id', $record->id)->value('reviewed_at'));
+    }
+
+    public function test_hostino_storefront_keeps_the_cart_through_registration_and_reconciles_stripe(): void
+    {
+        config([
+            'hostcon.simulate' => false, 'hostcon.storefront_qa' => true,
+            'hostcon.stripe_secret' => 'sk_test_hostino', 'hostcon.stripe_webhook_secret' => 'whsec_hostino',
+        ]);
+        $domain = 'cafedeprueba.com';
+        $this->get(route('storefront.search', ['q' => 'cafedeprueba']))
+            ->assertOk()->assertSee($domain)->assertSee('cafedeprueba.net')->assertSee('Catálogo de prueba');
+        $this->post(route('storefront.select'), ['domain' => $domain])->assertRedirect(route('storefront.plan'));
+        $this->post(route('storefront.choose-plan'), ['interval' => 'monthly'])->assertRedirect(route('storefront.review'));
+        $this->get(route('storefront.review'))->assertOk()->assertSee('US$21.98')->assertSee(route('register'));
+        $this->post(route('storefront.checkout'), ['confirmed' => 'on'])->assertRedirect(route('login'));
+        $credentials = ['email' => 'qa-native@example.com', 'password' => 'sandbox-checkout-test'];
+        $this->post(route('register.submit'), $credentials + [
+            'name' => 'Hostino QA', 'password_confirmation' => $credentials['password'], 'terms' => 'on',
+        ])->assertRedirect(route('storefront.review'));
+
+        $transport = $this->createMock(ClientInterface::class);
+        $transport->expects($this->exactly(2))->method('request')->willReturnCallback(
+            function (string $method, string $url, array $headers, array $params) use ($domain): array {
+                if ($method === 'post') {
+                    $this->assertSame('https://api.stripe.com/v1/checkout/sessions', $url);
+                    $this->assertSame('subscription', $params['mode']);
+                    $this->assertSame(1299, $params['line_items'][0]['price_data']['unit_amount']);
+                    $this->assertStringContainsString($domain, $params['line_items'][0]['price_data']['product_data']['name']);
+                    $this->assertArrayNotHasKey('recurring', $params['line_items'][0]['price_data']);
+                    $this->assertSame('month', $params['line_items'][1]['price_data']['recurring']['interval']);
+                } else {
+                    $this->assertSame('https://api.stripe.com/v1/checkout/sessions/cs_test_storefront', $url);
+                }
+
+                return [json_encode([
+                    'id' => 'cs_test_storefront', 'object' => 'checkout.session', 'livemode' => false,
+                    'status' => 'open', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_storefront',
+                ], JSON_THROW_ON_ERROR), 200, []];
+            },
+        );
+        $originalTransport = ApiRequestor::httpClient();
+        ApiRequestor::setHttpClient($transport);
+        try {
+            for ($attempt = 0; $attempt < 2; $attempt++) {
+                $this->post(route('storefront.checkout'), ['confirmed' => 'on'])
+                    ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_storefront');
+            }
+        } finally {
+            ApiRequestor::setHttpClient($originalTransport);
+        }
+
+        $order = StorefrontOrder::query()->sole();
+        $time = time();
+        $payload = json_encode([
+            'id' => 'evt_storefront', 'type' => 'checkout.session.completed', 'livemode' => false,
+            'data' => ['object' => [
+                'id' => 'cs_test_storefront', 'object' => 'checkout.session', 'livemode' => false,
+                'mode' => 'subscription', 'payment_status' => 'paid', 'amount_total' => 2198, 'currency' => 'usd',
+                'subscription' => 'sub_test_storefront', 'metadata' => ['storefront_order' => $order->getKey()],
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha256', $time.'.'.$payload, 'whsec_hostino');
+        $this->call('POST', '/api/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => "t={$time},v1={$signature}",
+        ], $payload)->assertNoContent();
+        $order->refresh();
+        $this->assertSame('paid', $order->status);
+        $this->get(route('storefront.order', $order))->assertOk()
+            ->assertSee($order->domain_expires_at->subDays(40)->format('d/m/Y'));
+        $this->post(route('logout'))->assertRedirect(route('home'));
+        $this->get(route('storefront.order', $order))->assertRedirect(route('login'));
+        $this->post(route('login.submit'), $credentials)->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertSee($domain)->assertDontSee('Continuar con EpicStudio');
     }
 
     private function issueTicket(string $siteId): string

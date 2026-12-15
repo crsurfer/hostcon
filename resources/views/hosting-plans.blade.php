@@ -9,13 +9,13 @@
     <p class="lead">Elegí entre un pago mensual y un pago anual. Los dos planes alojan un sitio e incluyen una dirección web para publicarlo.</p>
     <div class="actions">
         <a class="button" href="#planes">Comparar planes <span aria-hidden="true">↓</span></a>
-        <a class="text-link" href="{{ route('epic') }}#activar">Cómo activar</a>
+        <a class="text-link" href="{{ route('storefront.search') }}">Empezar con un dominio</a>
     </div>
 
     <section class="section compact-section" id="planes" aria-labelledby="plans-heading">
         <h2 id="plans-heading">Planes y renovaciones</h2>
         @include('plans')
-        <a class="text-link" href="{{ route('epic') }}#activar">Elegí un plan desde tu sitio <span aria-hidden="true">→</span></a>
+        <a class="text-link" href="{{ route('storefront.search') }}">Elegí el dominio para tu plan <span aria-hidden="true">→</span></a>
     </section>
 
     <section class="section compact-section" aria-labelledby="included-heading">

@@ -68,7 +68,7 @@
 
             <div class="comparison-panel" id="comparar-publicacion">
                 <div class="comparison-intro">
-                    <div><h3>Del editor a internet</h3><p>Prepará el sitio en EpicStudio y activá el alojamiento en Hostino cuando esté listo para publicar.</p></div>
+                    <div><h3>De tu dominio a internet</h3><p>Elegí el alojamiento y revisá las opciones de dominio antes del checkout.</p></div>
                     <div class="service-visual">
                         @include('service-illustration', ['service' => 'publish'])
                         <div class="comparison-flow">
@@ -80,7 +80,7 @@
                 </div>
                 <div class="comparison-options">
                     <article><h3>Crear y revisar</h3><p>Armá el contenido, editá tu sitio y revisá la vista previa.</p><a class="comparison-link" href="{{ route('home') }}#crear-sitio">Conocer el editor</a></article>
-                    <article><h3>Activar alojamiento</h3><p>Iniciá la publicación desde tu sitio para elegir un plan con Hostino.</p><a class="comparison-link" href="{{ route('epic') }}#activar">Ver cómo activar</a></article>
+                    <article><h3>Elegir alojamiento</h3><p>Consultá los precios mensuales y anuales antes de contratar.</p><a class="comparison-link" href="{{ route('hosting.plans') }}#planes">Comparar planes</a></article>
                 </div>
             </div>
         </div>

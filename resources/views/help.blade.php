@@ -17,12 +17,12 @@
         <h2 id="publishing-heading">Publicación</h2>
         <details>
             <summary>¿Cómo contrato alojamiento para mi sitio?</summary>
-            <p>Abrí el sitio en EpicStudio e iniciá la publicación. El panel te lleva a Hostino con el sitio seleccionado para que elijás tu plan.</p>
-            <p><a href="{{ route('epic') }}#activar">Ver los pasos de activación</a></p>
+            <p>Empezá por elegir tu dominio y un plan de alojamiento. Al iniciar sesión en Hostino podés revisar el pedido y continuar al checkout.</p>
+            <p><a href="{{ route('storefront.search') }}">Buscar un dominio</a></p>
         </details>
         <details>
             <summary>¿Qué hago si el enlace de activación venció?</summary>
-            <p>Volvé al panel de tu sitio en EpicStudio y abrí de nuevo la opción de publicación para generar otro enlace.</p>
+            <p>Entrá a <a href="{{ route('dashboard') }}">Mi cuenta</a> para ver tus pedidos o iniciar una nueva búsqueda.</p>
         </details>
     </section>
 

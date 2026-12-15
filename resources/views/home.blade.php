@@ -7,9 +7,9 @@
         <div class="shell hero-grid">
             <div>
                 <h1>Todo empieza con <br>tu dirección web.</h1>
-                <p class="lead">Usá la dirección incluida en tu hosting, conectá tu dominio o consultá el registro de uno nuevo desde tu sitio.</p>
+                <p class="lead">Encontrá un dominio para tu negocio y elegí el alojamiento desde Hostino.</p>
                 <div class="actions">
-                    <a href="{{ route('domains') }}" class="button">Explorar dominios</a>
+                    <a href="{{ route('storefront.search') }}" class="button">Buscar dominios</a>
                     <a href="#hosting" class="text-link">Comparar planes de hosting</a>
                 </div>
             </div>
@@ -18,10 +18,10 @@
         <aside class="shell hero-offer" aria-labelledby="hero-builder-heading">
             @include('nav-icon', ['icon' => 'window'])
             <div>
-                <h2 id="hero-builder-heading">¿Todavía no tenés una web?</h2>
-                <p>Empezá con una descripción de tu negocio y editá el resultado con EpicStudio.</p>
+                <h2 id="hero-builder-heading">¿Ya tenés un dominio?</h2>
+                <p>Consultá las opciones para usar el nombre que tus clientes ya conocen.</p>
             </div>
-            <a class="text-link" href="#crear-sitio">Ver cómo crear tu sitio</a>
+            <a class="text-link" href="{{ route('domains') }}#dominio-propio">Ver cómo conectarlo</a>
         </aside>
     </section>
 
@@ -37,7 +37,7 @@
             <div class="network-benefits">
                 <article><span class="benefit-icon">@include('nav-icon', ['icon' => 'globe'])</span><h3>Tu nombre en internet</h3><p>Usá la dirección incluida con el plan o conectá el dominio que ya pertenece a tu negocio.</p><a href="{{ route('domains') }}">Ver dominios</a></article>
                 <article><span class="benefit-icon">@include('nav-icon', ['icon' => 'server'])</span><h3>Tu web en línea</h3><p>Elegí un período de pago y activá el alojamiento desde el panel de tu sitio.</p><a href="{{ route('hosting.plans') }}">Comparar planes</a></article>
-                <article><span class="benefit-icon">@include('nav-icon', ['icon' => 'publish'])</span><h3>Tu sitio, paso a paso</h3><p>Revisá cómo preparar, conectar y publicar el sitio con la integración de EpicStudio.</p><a href="{{ route('epic') }}">Ver la integración</a></article>
+                <article><span class="benefit-icon">@include('nav-icon', ['icon' => 'publish'])</span><h3>Tu sitio, paso a paso</h3><p>Revisá cómo funcionan el dominio, el alojamiento y el correo de tu negocio.</p><a href="{{ route('help') }}">Ver la guía</a></article>
             </div>
         </div>
     </section>
@@ -45,21 +45,21 @@
     <nav class="quick-links" aria-label="Productos y ayuda">
         <div class="shell quick-links-grid">
             <a href="{{ route('domains') }}"><strong>Dominios</strong><span>Explorar direcciones</span></a>
-            <a href="#crear-sitio"><strong>Crear un sitio</strong><span>Conocer el flujo</span></a>
+            <a href="#crear-sitio"><strong>Contratar en Hostino</strong><span>Conocer los pasos</span></a>
             <a href="{{ route('hosting.plans') }}"><strong>Hosting web</strong><span>Ver qué incluye</span></a>
         </div>
     </nav>
 
     <section class="shell section builder-grid" id="crear-sitio" aria-labelledby="builder-heading">
         <div>
-            <h2 id="builder-heading">Creá la web de tu negocio y publicala cuando esté lista</h2>
-            <p class="lead">Contá qué hacés, revisá la primera versión y ajustá el contenido en el editor de EpicStudio. Cuando esté lista, contratá el alojamiento desde el panel.</p>
-            <div class="actions"><a class="button" href="{{ route('epic') }}">Conocer el editor y la integración</a></div>
+            <h2 id="builder-heading">Del nombre al alojamiento</h2>
+            <p class="lead">Elegí un dominio y revisá el precio de tu plan antes de pasar al checkout.</p>
+            <div class="actions"><a class="button" href="{{ route('storefront.search') }}">Buscar mi dominio</a></div>
         </div>
         <ol class="builder-steps">
-            <li><strong>Contá qué ofrecés.</strong><p>Definí qué querés mostrar y qué querés que hagan tus visitantes.</p></li>
-            <li><strong>Ajustá tu sitio.</strong><p>Revisá el contenido y editá los detalles antes de compartirlo.</p></li>
-            <li><strong>Elegí cómo publicarlo.</strong><p>Activá el hosting y usá una dirección incluida o un dominio propio.</p></li>
+            <li><strong>Buscá el nombre.</strong><p>Compará el dominio exacto con otras extensiones.</p></li>
+            <li><strong>Elegí el hosting.</strong><p>Revisá el precio del primer período y de renovación.</p></li>
+            <li><strong>Revisá el pedido.</strong><p>Entrá a tu cuenta de Hostino y completá el checkout.</p></li>
         </ol>
     </section>
 
@@ -71,7 +71,7 @@
                 <div><dt>Negocios locales</dt><dd>Mostrá tus horarios, ubicación y productos destacados para orientar a tus clientes.</dd></div>
                 <div><dt>Portafolios</dt><dd>Presentá tus proyectos, contá cómo trabajás y dejá una forma clara de contactarte.</dd></div>
             </dl>
-            <a class="text-link" href="{{ route('epic') }}">Ver cómo crear tu página</a>
+            <a class="text-link" href="{{ route('storefront.search') }}">Elegir un nombre para mi negocio</a>
         </div>
     </section>
 
@@ -126,7 +126,7 @@
                 <p>Elegí tu alojamiento, conectá el dominio de tu negocio y publicá tu sitio cuando esté listo.</p>
                 <div class="closing-actions">
                     <a class="button" href="{{ route('hosting.plans') }}">Ver planes de hosting</a>
-                    <a class="closing-link" href="{{ route('epic') }}#activar">Cómo publicar</a>
+                    <a class="closing-link" href="{{ route('storefront.search') }}">Buscar dominios</a>
                 </div>
             </div>
             @include('closing-illustration')
@@ -135,7 +135,7 @@
             <div class="shell closing-topics" aria-label="Opciones de Hostino">
                 <a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) Hosting administrado</a>
                 <a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) Direcciones y dominios</a>
-                <a href="{{ route('epic') }}">@include('nav-icon', ['icon' => 'window']) Integración con EpicStudio</a>
+                <a href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
             </div>
         </div>
     </section>

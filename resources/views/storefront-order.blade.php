@@ -1,0 +1,25 @@
+@extends('layout')
+
+@section('title', 'Tu pedido · Hostino')
+
+@section('content')
+    <div class="storefront">
+        <a class="text-link" href="{{ route('dashboard') }}">Mi cuenta</a>
+        <h1>{{ $order->domain }}</h1>
+        <section class="cart-summary">
+            <h2>{{ match($order->status) {
+                'paid' => 'Pago de prueba confirmado',
+                'expired' => 'La sesión de Stripe venció',
+                default => 'Esperando confirmación de Stripe',
+            } }}</h2>
+            <p>Pedido {{ $order->getKey() }} · US${{ number_format($order->total_cents / 100, 2) }}</p>
+            @if ($order->domain_expires_at)
+                <p>Vencimiento de prueba {{ $order->domain_expires_at->format('d/m/Y') }}.</p>
+                <p>Fecha prevista de renovación {{ $order->domain_expires_at->subDays(40)->format('d/m/Y') }}.</p>
+                <p class="sandbox-note">Este pedido de prueba no registra ni renueva dominios reales.</p>
+            @elseif ($order->status === 'pending')
+                <a class="text-link" href="{{ route('storefront.order', $order) }}">Actualizar el estado</a>
+            @endif
+        </section>
+    </div>
+@endsection
