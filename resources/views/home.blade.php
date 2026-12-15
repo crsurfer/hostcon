@@ -124,11 +124,12 @@
             <div>
                 <h2 id="closing-heading">Tu web merece su propia dirección.</h2>
                 <p>Elegí tu alojamiento, conectá el dominio de tu negocio y publicá tu sitio cuando esté listo.</p>
+                <div class="closing-actions">
+                    <a class="button" href="{{ route('hosting.plans') }}">Ver planes de hosting</a>
+                    <a class="closing-link" href="{{ route('epic') }}#activar">Cómo publicar</a>
+                </div>
             </div>
-            <div class="closing-actions">
-                <a class="button" href="{{ route('hosting.plans') }}">Ver planes de hosting</a>
-                <a class="closing-link" href="{{ route('epic') }}#activar">Cómo publicar</a>
-            </div>
+            @include('closing-illustration')
         </div>
         <div class="closing-topics" aria-label="Opciones de Hostino">
             <a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) Hosting administrado</a>
