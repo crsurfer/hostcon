@@ -26,8 +26,8 @@
     --accent: #ff5e1f;
     --accent-soft: color-mix(in srgb, var(--accent) 40%, white);
     --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--paper));
-    --button-fill: color-mix(in srgb, var(--accent) 73%, #261009);
-    --button-hover: color-mix(in srgb, var(--accent) 64%, #261009);
+    --button-fill: var(--accent);
+    --button-hover: color-mix(in srgb, var(--accent) 94%, #261009);
     --accent-border: color-mix(in srgb, var(--accent) 45%, #36313a);
     --accent-text: light-dark(color-mix(in srgb, var(--accent) 63%, #21150f), var(--accent-soft));
     color: var(--ink);
