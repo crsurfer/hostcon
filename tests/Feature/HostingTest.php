@@ -20,6 +20,20 @@ final class HostingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_registration_accepts_eight_characters_but_rejects_seven(): void
+    {
+        $this->get(route('register'))->assertOk()->assertSee('minlength="8"', false)->assertDontSee('minlength="12"', false);
+        $account = ['name' => 'Ana', 'email' => 'ana@example.com', 'terms' => 'on'];
+        $this->post(route('register.submit'), $account + [
+            'password' => 'test123', 'password_confirmation' => 'test123',
+        ])->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->post(route('register.submit'), $account + [
+            'password' => 'test1234', 'password_confirmation' => 'test1234',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
+    }
+
     public function test_catalog_links_to_hosting_domains_and_help(): void
     {
         $this->get('/')->assertOk()

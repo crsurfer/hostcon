@@ -17,9 +17,9 @@ final class AccountController extends Controller
         $account = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email:rfc', 'max:254', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
             'terms' => ['accepted'],
-        ]);
+        ], ['password.min' => 'La contraseña debe tener al menos 8 caracteres.']);
         $user = User::query()->create([
             'name' => $account['name'], 'email' => $account['email'], 'password' => $account['password'],
         ]);
