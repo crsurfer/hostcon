@@ -9,7 +9,7 @@
         <div class="cart-summary">
             <dl>
                 <div><dt>{{ $cart['name'] }} <small>Registro por un año</small></dt><dd>US${{ number_format($cart['initial'] / 100, 2) }}</dd></div>
-                <div><dt>Hosting {{ $cart['interval'] === 'yearly' ? 'anual' : 'mensual' }}</dt><dd>US${{ number_format($hosting / 100, 2) }}</dd></div>
+                <div><dt>Hosting {{ $cart['interval'] === 'yearly' ? 'anual' : 'mensual' }} <small>@include('hosting-inclusions')</small></dt><dd>US${{ number_format($hosting / 100, 2) }}</dd></div>
                 <div><dt>Total inicial</dt><dd>US${{ number_format(($cart['initial'] + $hosting) / 100, 2) }}</dd></div>
             </dl>
             <p>El hosting se renueva por US${{ number_format(config('hostcon.'.$cart['interval']) / 100, 2) }} {{ $cart['interval'] === 'yearly' ? 'al año' : 'al mes' }}.</p>

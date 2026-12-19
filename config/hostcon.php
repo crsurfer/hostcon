@@ -12,7 +12,8 @@ return [
     'registrar_sandbox_token' => env('HOSTINO_REGISTRAR_SANDBOX_TOKEN'),
     'registrar_account_id' => env('HOSTINO_REGISTRAR_ACCOUNT_ID'),
     'admin_user_id' => env('HOSTINO_ADMIN_USER_ID'),
-    'monthly' => 899,
+    'site_quota_mb' => (int) env('SITE_STORAGE_QUOTA_MB', 1024),
+    'monthly' => 999,
     'first_year' => 7499,
     'yearly' => 8499,
 ];

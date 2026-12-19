@@ -17,8 +17,12 @@
         <h2 id="publishing-heading">Publicación</h2>
         <details>
             <summary>¿Cómo contrato alojamiento para mi sitio?</summary>
-            <p>Empezá por elegir tu dominio y un plan de alojamiento. Al iniciar sesión en Hostino podés revisar el pedido y continuar al checkout.</p>
+            <p>Si ya creaste tu sitio en EpicStudio, activá el hosting desde el panel del sitio. Para registrar un dominio nuevo con el alojamiento, buscá el nombre en Hostino y elegí cómo pagar.</p>
             <p><a href="{{ route('storefront.search') }}">Buscar un dominio</a></p>
+        </details>
+        <details>
+            <summary>¿Qué incluyen los dos planes?</summary>
+            <p>Ambos incluyen @include('hosting-inclusions') y una dirección web. Podés conectar tu propio dominio. El registro, la renovación del dominio y el correo empresarial se pagan por separado.</p>
         </details>
         <details>
             <summary>¿Qué hago si el enlace de activación venció?</summary>
@@ -47,7 +51,7 @@
         <h2 id="billing-heading">Facturación</h2>
         <details>
             <summary>¿Dónde veo el precio de renovación?</summary>
-            <p>La página de planes muestra el precio inicial y la renovación del plan anual. El precio del plan mensual se indica por mes.</p>
+            <p>El plan mensual cuesta US${{ number_format(config('hostcon.monthly') / 100, 2) }} al mes. El anual se cobra en un solo pago de US${{ number_format(config('hostcon.first_year') / 100, 2) }} por los primeros 12 meses y se renueva por US${{ number_format(config('hostcon.yearly') / 100, 2) }} al año. El precio por mes del plan anual es una referencia para comparar.</p>
             <p><a href="{{ route('hosting.plans') }}#planes">Consultar precios y renovaciones</a></p>
         </details>
         <details>

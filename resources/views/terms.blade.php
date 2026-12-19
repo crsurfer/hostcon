@@ -10,7 +10,7 @@
     </section>
     <section>
         <h2>Precios y renovaciones</h2>
-        <p>Revisá el precio, el período de facturación y el precio de renovación antes de confirmar. El importe del primer año puede ser distinto del importe de renovación. Consultá los <a href="{{ route('hosting.plans') }}#planes">planes de hosting</a> para comparar el cobro mensual y anual.</p>
+        <p>Revisá el precio, el período de facturación y el precio de renovación antes de confirmar. El plan anual se paga por adelantado en un solo cobro por 12 meses. El equivalente mensual del primer año es orientativo y la renovación se cobra a la tarifa anual indicada. Consultá los <a href="{{ route('hosting.plans') }}#planes">planes de hosting</a> para comparar el cobro mensual y anual.</p>
         <p>Cuando el portal de facturación está habilitado, podés gestionar la suscripción desde <a href="{{ route('dashboard') }}">Mi cuenta</a>. El registro o la renovación de un dominio propio tienen costos distintos del alojamiento.</p>
     </section>
     <section>

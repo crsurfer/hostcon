@@ -13,6 +13,8 @@
                 default => 'Esperando confirmación de Stripe',
             } }}</h2>
             <p>Pedido {{ $order->getKey() }} · US${{ number_format($order->total_cents / 100, 2) }}</p>
+            <p>Hosting {{ $order->interval === 'yearly' ? 'anual' : 'mensual' }} · US${{ number_format($order->hosting_cents / 100, 2) }} por el primer período.</p>
+            <p>Registro del dominio por un año · US${{ number_format($order->domain_cents / 100, 2) }}.</p>
             @if ($order->domain_expires_at)
                 <p>Vencimiento de prueba {{ $order->domain_expires_at->format('d/m/Y') }}.</p>
                 <p>Fecha prevista de renovación {{ $order->domain_expires_at->subDays(40)->format('d/m/Y') }}.</p>

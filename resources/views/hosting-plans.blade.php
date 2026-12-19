@@ -21,8 +21,8 @@
     <section class="section compact-section" aria-labelledby="included-heading">
         <h2 id="included-heading">Qué incluye cada plan</h2>
         <dl class="feature-grid">
-            <div><dt>Alojamiento administrado</dt><dd>Publicá un sitio con tu plan de hosting.</dd></div>
-            <div><dt>Una dirección web</dt><dd>Usá la dirección incluida o conectá un dominio propio desde el panel del sitio.</dd></div>
+            <div><dt>Alojamiento administrado</dt><dd>@include('hosting-inclusions').</dd></div>
+            <div><dt>Una dirección web</dt><dd>Usá la dirección incluida o conectá tu dominio. El registro y la renovación del dominio se pagan por separado.</dd></div>
             <div><dt>Gestión de tu suscripción</dt><dd>Consultá el estado del alojamiento y administrá el plan desde el panel.</dd></div>
         </dl>
         <a class="text-link" href="{{ route('help') }}#facturacion">Preguntas sobre facturación <span aria-hidden="true">→</span></a>

@@ -22,7 +22,7 @@
         <div class="comparison-viewport" aria-live="polite">
             <div class="comparison-panel" id="comparar-alojamiento">
                 <div class="comparison-intro">
-                    <div><h3>El mismo alojamiento, dos formas de pagar</h3><p>Los dos planes incluyen alojamiento para un sitio y una dirección web. Elegí entre cobro mensual o anual.</p></div>
+                    <div><h3>El mismo alojamiento, dos formas de pagar</h3><p>Ambos planes incluyen una dirección web y @include('hosting-inclusions').</p></div>
                     <div class="service-visual">
                         @include('service-illustration', ['service' => 'hosting'])
                         <div class="comparison-flow">
@@ -32,20 +32,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="comparison-options">
-                    <article>
-                        <h3>Mensual</h3>
-                        <p class="comparison-price">US${{ number_format(config('hostcon.monthly') / 100, 2, '.', '') }} <small>al mes</small></p>
-                        <p>Cobro y renovación cada mes.</p>
-                        <a class="comparison-link" href="{{ route('hosting.plans') }}#planes">Ver plan mensual</a>
-                    </article>
-                    <article>
-                        <h3>Anual</h3>
-                        <p class="comparison-price">US${{ number_format(config('hostcon.first_year') / 100, 2, '.', '') }} <small>el primer año</small></p>
-                        <p>Renueva por US${{ number_format(config('hostcon.yearly') / 100, 2, '.', '') }} al año.</p>
-                        <a class="comparison-link" href="{{ route('hosting.plans') }}#planes">Ver plan anual</a>
-                    </article>
-                </div>
+                @include('plans', ['compact' => true])
             </div>
 
             <div class="comparison-panel" id="comparar-dominios">

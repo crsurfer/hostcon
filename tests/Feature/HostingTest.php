@@ -27,9 +27,27 @@ final class HostingTest extends TestCase
             ->assertSee(route('hosting.plans'))
             ->assertSee(route('domains'))
             ->assertSee(route('help'));
-        $this->get('/hosting')->assertOk()->assertSee('US$84.99');
+        foreach (['/', '/hosting', '/ayuda'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSee('US$9.99')->assertSee('US$74.99')->assertSee('US$84.99')
+                ->assertSee('1 GB de almacenamiento por sitio en Cloudflare R2')
+                ->assertDontSee('US$8.99');
+        }
         $this->get('/dominios')->assertOk()->assertSee('Dominio propio');
         $this->get('/ayuda')->assertOk()->assertSee('Facturación');
+    }
+
+    public function test_annual_plan_shows_monthly_equivalent_but_charges_the_full_year(): void
+    {
+        $this->withSession(['storefront.cart' => [
+            'key' => (string) Str::ulid(), 'name' => 'test.com', 'initial' => 1299, 'renewal' => 1299,
+        ]])->get(route('storefront.plan'))->assertOk()
+            ->assertSeeInOrder(['US$9.99', 'Preferred', 'US$6.25', 'US$74.99', 'US$84.99', 'US$44.89'])
+            ->assertSee('1 GB de almacenamiento')->assertSee('Cloudflare R2');
+
+        $this->post(route('storefront.choose-plan'), ['interval' => 'yearly'])->assertRedirect(route('storefront.review'));
+        $this->get(route('storefront.review'))->assertOk()
+            ->assertSeeInOrder(['Hosting anual', 'US$74.99', 'US$87.98', 'US$84.99']);
     }
 
     public function test_signed_ticket_opens_separate_checkout_and_reports_state(): void
@@ -38,7 +56,7 @@ final class HostingTest extends TestCase
         Http::fake([config('hostcon.mysite_url').'/api/hostcon/status' => Http::response(null, 204)]);
         $siteId = (string) Str::ulid();
 
-        $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$8.99')->assertSee('US$74.99');
+        $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$9.99')->assertSee('US$74.99');
         $this->get('/epic')->assertOk()->assertSee('Alianza con EpicStudio')->assertSee(config('hostcon.mysite_url'));
         $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta')->assertSee(route('login'));
         $this->get('/activacion')->assertRedirect('/dashboard/hosting');
@@ -47,7 +65,8 @@ final class HostingTest extends TestCase
         $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
         $this->get('/acceso/'.$ticket)->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertSee('Estudio Aurora');
-        $this->get('/dashboard/hosting')->assertOk()->assertSee('Estudio Aurora');
+        $this->get('/dashboard/hosting')->assertOk()->assertSee('Estudio Aurora')
+            ->assertSee('US$9.99')->assertSee('US$6.25')->assertSee('Preferred')->assertSee('Cloudflare R2');
 
         $this->post('/dashboard/hosting/checkout', ['site_id' => $siteId, 'interval' => 'yearly'])->assertRedirect('/dashboard/hosting');
         $this->assertDatabaseHas('hosted_sites', ['id' => $siteId, 'status' => 'active', 'interval' => 'yearly']);
@@ -196,7 +215,7 @@ final class HostingTest extends TestCase
             ->assertOk()->assertSee($domain)->assertSee('cafedeprueba.net')->assertSee('Catálogo de prueba');
         $this->post(route('storefront.select'), ['domain' => $domain])->assertRedirect(route('storefront.plan'));
         $this->post(route('storefront.choose-plan'), ['interval' => 'monthly'])->assertRedirect(route('storefront.review'));
-        $this->get(route('storefront.review'))->assertOk()->assertSee('US$21.98')->assertSee(route('register'));
+        $this->get(route('storefront.review'))->assertOk()->assertSee('US$22.98')->assertSee(route('register'));
         $this->post(route('storefront.checkout'), ['confirmed' => 'on'])->assertRedirect(route('login'));
         $credentials = ['email' => 'qa-native@example.com', 'password' => 'sandbox-checkout-test'];
         $this->post(route('register.submit'), $credentials + [
@@ -212,6 +231,7 @@ final class HostingTest extends TestCase
                     $this->assertSame(1299, $params['line_items'][0]['price_data']['unit_amount']);
                     $this->assertStringContainsString($domain, $params['line_items'][0]['price_data']['product_data']['name']);
                     $this->assertArrayNotHasKey('recurring', $params['line_items'][0]['price_data']);
+                    $this->assertSame(999, $params['line_items'][1]['price_data']['unit_amount']);
                     $this->assertSame('month', $params['line_items'][1]['price_data']['recurring']['interval']);
                 } else {
                     $this->assertSame('https://api.stripe.com/v1/checkout/sessions/cs_test_storefront', $url);
@@ -240,7 +260,7 @@ final class HostingTest extends TestCase
             'id' => 'evt_storefront', 'type' => 'checkout.session.completed', 'livemode' => false,
             'data' => ['object' => [
                 'id' => 'cs_test_storefront', 'object' => 'checkout.session', 'livemode' => false,
-                'mode' => 'subscription', 'payment_status' => 'paid', 'amount_total' => 2198, 'currency' => 'usd',
+                'mode' => 'subscription', 'payment_status' => 'paid', 'amount_total' => 2298, 'currency' => 'usd',
                 'subscription' => 'sub_test_storefront', 'metadata' => ['storefront_order' => $order->getKey()],
             ]],
         ], JSON_THROW_ON_ERROR);

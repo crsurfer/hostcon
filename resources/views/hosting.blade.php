@@ -13,6 +13,7 @@
     @endif
     @if ($site->status === 'active' || ($site->stripe_subscription_id !== null && $site->status === 'inactive'))
         <p role="status">{{ $site->status === 'active' ? 'Tu alojamiento está activo.' : 'Tu alojamiento requiere atención.' }}</p>
+        <p>@include('hosting-inclusions').</p>
         <form method="POST" action="{{ route('hosting.manage') }}">
             @csrf
             <input type="hidden" name="site_id" value="{{ $site->getKey() }}">
