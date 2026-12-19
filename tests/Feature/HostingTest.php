@@ -44,7 +44,7 @@ final class HostingTest extends TestCase
         foreach (['/', '/hosting', '/ayuda'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('US$9.99')->assertSee('US$74.99')->assertSee('US$84.99')
-                ->assertSee('1 GB de almacenamiento por sitio en Cloudflare R2')
+                ->assertSee('1 GB de almacenamiento Cloud9 por sitio')
                 ->assertDontSee('US$8.99');
         }
         $this->get('/dominios')->assertOk()->assertSee('Dominio propio');
@@ -56,8 +56,8 @@ final class HostingTest extends TestCase
         $this->withSession(['storefront.cart' => [
             'key' => (string) Str::ulid(), 'name' => 'test.com', 'initial' => 1299, 'renewal' => 1299,
         ]])->get(route('storefront.plan'))->assertOk()
-            ->assertSeeInOrder(['US$9.99', 'Preferred', 'US$6.25', 'US$74.99', 'US$84.99', 'US$44.89'])
-            ->assertSee('1 GB de almacenamiento')->assertSee('Cloudflare R2');
+            ->assertSeeInOrder(['Anual', 'Preferred', 'US$6.25', 'US$74.99', 'US$84.99', 'US$44.89', 'Mensual', 'US$9.99'])
+            ->assertSee('1 GB de almacenamiento')->assertSee('Cloud9')->assertDontSee('Cloudflare R2');
 
         $this->post(route('storefront.choose-plan'), ['interval' => 'yearly'])->assertRedirect(route('storefront.review'));
         $this->get(route('storefront.review'))->assertOk()
@@ -80,7 +80,7 @@ final class HostingTest extends TestCase
         $this->get('/acceso/'.$ticket)->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertSee('Estudio Aurora');
         $this->get('/dashboard/hosting')->assertOk()->assertSee('Estudio Aurora')
-            ->assertSee('US$9.99')->assertSee('US$6.25')->assertSee('Preferred')->assertSee('Cloudflare R2');
+            ->assertSee('US$9.99')->assertSee('US$6.25')->assertSee('Preferred')->assertSee('Cloud9')->assertDontSee('Cloudflare R2');
 
         $this->post('/dashboard/hosting/checkout', ['site_id' => $siteId, 'interval' => 'yearly'])->assertRedirect('/dashboard/hosting');
         $this->assertDatabaseHas('hosted_sites', ['id' => $siteId, 'status' => 'active', 'interval' => 'yearly']);

@@ -5,7 +5,7 @@
 @endphp
 
 <div class="plans">
-    @foreach (['monthly' => 'Mensual', 'yearly' => 'Anual'] as $interval => $label)
+    @foreach (['yearly' => 'Anual', 'monthly' => 'Mensual'] as $interval => $label)
         @php($annual = $interval === 'yearly')
         <article @class(['plan', 'plan-annual' => $annual])>
             <div class="plan-title">
@@ -46,13 +46,13 @@
     <div class="hosting-benefits">
         <div>
             @include('nav-icon', ['icon' => 'server'])
-            <h3>Protección de archivos</h3>
-            <p>Cloudflare R2 guarda los datos de forma redundante para proteger los archivos de tu web ante fallos de disco.</p>
+            <h3>Archivos cifrados y protegidos</h3>
+            <p>Cloud9 cifra tus archivos al guardarlos y distribuye los datos entre varios centros para protegerlos si falla un disco.</p>
         </div>
         <div>
             @include('nav-icon', ['icon' => 'globe'])
             <h3>Carga más rápida</h3>
-            <p>La red de Cloudflare puede servir imágenes y páginas desde una copia en caché cercana a tus visitantes.</p>
+            <p>Cloud9 guarda copias temporales de tus páginas e imágenes cerca de tus visitantes para que carguen más rápido.</p>
         </div>
     </div>
 @endunless
