@@ -2,18 +2,15 @@
 
 namespace App\Services;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
-use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
-
 final class DomainCatalog
 {
     private const EXTENSIONS = ['com', 'net', 'org', 'co', 'dev', 'app', 'xyz', 'shop'];
 
+    public function __construct(private readonly CloudflareRegistrar $registrar) {}
+
     public function hasRegistrar(): bool
     {
-        return filled(config('hostcon.registrar_sandbox_token'))
-            && preg_match('/\A[a-f0-9]{32}\z/i', (string) config('hostcon.registrar_account_id')) === 1;
+        return $this->registrar->configured();
     }
 
     public function search(string $query): array
@@ -24,16 +21,16 @@ final class DomainCatalog
         return $this->lookup($domains);
     }
 
-    public function quote(string $domain): ?array
+    public function quote(string $domain, bool $live = false): ?array
     {
-        $quote = $this->lookup([$domain])[0];
+        $quote = $this->lookup([$domain], $live)[0];
 
         return $quote['available'] ? $quote : null;
     }
 
-    private function lookup(array $domains): array
+    private function lookup(array $domains, bool $live = false): array
     {
-        if (! $this->hasRegistrar()) {
+        if (! $live && ! $this->hasRegistrar()) {
             abort_unless(config('hostcon.storefront_qa'), 503);
 
             return array_map(function (string $domain): array {
@@ -48,24 +45,16 @@ final class DomainCatalog
             }, $domains);
         }
 
-        try {
-            $account = config('hostcon.registrar_account_id');
-            $response = Http::withToken((string) config('hostcon.registrar_sandbox_token'))->acceptJson()
-                ->connectTimeout(3)->timeout(8)->post("https://api.cloudflare.com/client/v4/accounts/{$account}/registrar-sandbox/domain-check", ['domains' => $domains]);
-        } catch (ConnectionException $exception) {
-            throw new ServiceUnavailableHttpException(previous: $exception);
-        }
-        abort_unless($response->successful() && $response->json('success') === true, 503);
-        $results = collect($response->json('result.domains') ?? [])->keyBy('name');
+        $results = $this->registrar->check($domains, $live);
 
         return array_map(function (string $domain) use ($results): array {
-            $result = $results->get($domain);
+            $result = $results[$domain] ?? null;
             $initial = $this->cents(data_get($result, 'pricing.registration_cost'));
             $renewal = $this->cents(data_get($result, 'pricing.renewal_cost'));
 
             return ['name' => $domain, 'available' => data_get($result, 'registrable') === true
                 && strtolower((string) data_get($result, 'pricing.currency')) === 'usd'
-                && data_get($result, 'tier') !== 'premium' && $initial !== null && $renewal !== null,
+                && data_get($result, 'tier') === 'standard' && $initial !== null && $renewal !== null,
                 'initial' => $initial, 'renewal' => $renewal];
         }, $domains);
     }

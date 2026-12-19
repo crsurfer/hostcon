@@ -45,6 +45,28 @@ final class DnsController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
+    public function connectSite(Request $request): RedirectResponse
+    {
+        $site = $this->site($request);
+        $data = $request->validate([
+            'target' => ['required', 'string', 'max:253'],
+            'verification' => ['required', 'string', 'regex:/\Aepic-verify=[a-f0-9]{40}\z/'],
+            'confirmed' => ['accepted'],
+        ]);
+        $target = strtolower(rtrim($data['target'], '.'));
+        $domain = $site->managed_domain;
+        if (! filter_var($target, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || ! str_contains($target, '.')
+            || filter_var($target, FILTER_VALIDATE_IP) || $domain === $target || str_ends_with($target, '.'.$domain)) {
+            throw ValidationException::withMessages(['target' => 'Usá el destino CNAME externo que te dio EpicStudio.']);
+        }
+
+        return $this->attempt($site, 'dashboard.dns.index', function () use ($site, $domain, $target, $data): string {
+            $this->dns->connectSite($site->cloudflare_zone_id, $domain, $target, $data['verification']);
+
+            return 'Registros preparados. Volvé a EpicStudio para verificar el dominio y publicar.';
+        });
+    }
+
     public function settings(Request $request): Response
     {
         $site = $this->site($request);

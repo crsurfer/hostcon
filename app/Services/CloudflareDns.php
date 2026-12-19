@@ -70,6 +70,43 @@ final class CloudflareDns
         return $this->request($data === [] ? 'GET' : 'PATCH', "/zones/{$zone}/dns_settings", $data)['result'];
     }
 
+    public function connectSite(string $id, string $domain, string $target, string $verification): void
+    {
+        $zone = $this->zone($id);
+        abort_unless(($zone['name'] ?? '') === $domain && ($zone['status'] ?? '') === 'active', 409, 'La zona no está activa o no coincide con el dominio.');
+        $changes = [];
+        foreach ([$domain => 'CNAME', 'www.'.$domain => 'CNAME', '_epic-verify.'.$domain => 'TXT'] as $name => $type) {
+            $content = $type === 'TXT' ? $verification : $target;
+            $found = false;
+            $existing = $this->records($id, 1, ['name' => $name]);
+            abort_if(($existing['result_info']['total_pages'] ?? 1) > 1, 409, 'Revisá los registros existentes antes de conectar el sitio.');
+            foreach ($existing['result'] as $record) {
+                if (strtolower($record['name']) !== $name) {
+                    continue;
+                }
+                if ($record['type'] === $type && trim($record['content'], '"') === $content) {
+                    $found = true;
+                } elseif (in_array($record['type'], ['A', 'AAAA', 'CNAME', 'NS'], true) || ($type === 'TXT' && $record['type'] === 'TXT')) {
+                    abort(409, 'Ya existe un registro incompatible en '.$name.'. No se modificó la zona.');
+                }
+            }
+            if (! $found) {
+                $changes[] = ['name' => $name, 'type' => $type, 'content' => $content, 'ttl' => 1] + ($type === 'CNAME' ? ['proxied' => false] : []);
+            }
+        }
+        if ($changes) {
+            $this->request('POST', "/zones/{$id}/dns_records/batch", ['posts' => $changes]);
+        }
+    }
+
+    public function findCustomerZone(string $domain, string $account): ?array
+    {
+        $zones = $this->request('GET', '/zones', ['name' => $domain, 'account.id' => $account])['result'];
+
+        return collect($zones)->first(fn (array $zone): bool => ($zone['name'] ?? null) === $domain
+            && ($zone['account']['id'] ?? null) === $account && ($zone['status'] ?? null) === 'active');
+    }
+
     public function listZones(): array
     {
         return $this->request('GET', '/zones', ['per_page' => 5])['result'];

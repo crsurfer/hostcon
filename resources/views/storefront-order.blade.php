@@ -19,6 +19,9 @@
                 <p>Vencimiento de prueba {{ $order->domain_expires_at->format('d/m/Y') }}.</p>
                 <p>Fecha prevista de renovación {{ $order->domain_expires_at->subDays(40)->format('d/m/Y') }}.</p>
                 <p class="sandbox-note">Este pedido de prueba no registra ni renueva dominios reales.</p>
+                @if ($order->isSandboxDomain() && $order->domainOwnerId() === (int) auth()->id())
+                    <a class="button" href="{{ route('dashboard.domain', $order) }}">Administrar dominio</a>
+                @endif
             @elseif ($order->status === 'pending')
                 <a class="text-link" href="{{ route('storefront.order', $order) }}">Actualizar el estado</a>
             @endif

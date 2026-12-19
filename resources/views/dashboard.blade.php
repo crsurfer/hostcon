@@ -23,7 +23,9 @@
         @else
             <h1>Mi cuenta</h1>
             @auth
-                <p class="lead">Tus pedidos de dominios y alojamiento.</p>
+                <h2 class="dm-title">Mis dominios</h2>
+                @include('domain-list')
+                <h2 class="dm-title">Pedidos y pagos</h2>
                 @include('storefront-orders')
                 <div class="actions">
                     <a class="button" href="{{ route('storefront.search') }}">Buscar un dominio</a>

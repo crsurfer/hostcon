@@ -9,6 +9,7 @@ return [
     'stripe_annual_coupon' => env('HOSTCON_STRIPE_ANNUAL_COUPON'),
     'cloudflare_dns_token' => env('HOSTINO_CLOUDFLARE_DNS_TOKEN'),
     'storefront_qa' => (bool) env('HOSTINO_STOREFRONT_QA', false),
+    'registrar_live_token' => env('HOSTINO_REGISTRAR_LIVE_TOKEN'),
     'registrar_sandbox_token' => env('HOSTINO_REGISTRAR_SANDBOX_TOKEN'),
     'registrar_account_id' => env('HOSTINO_REGISTRAR_ACCOUNT_ID'),
     'admin_user_id' => env('HOSTINO_ADMIN_USER_ID'),

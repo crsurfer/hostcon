@@ -6,6 +6,19 @@
     <h1>Registros DNS</h1>
     <p>Consultá y editá cómo tu dominio dirige el tráfico y el correo.</p>
 
+    <details class="dm-details" id="connect-site" @if(request()->boolean('connect') || $errors->hasAny(['verification', 'target'])) open @endif>
+        <summary>Conectar un sitio de EpicStudio</summary>
+        <p>Copiá los datos de conexión de tu sitio. Se agregarán los CNAME del dominio y de www, y el TXT de verificación. Los registros existentes se conservan.</p>
+        <form method="POST" class="trust-form" action="{{ route('dashboard.dns.connect', $params) }}">
+            @csrf
+            <input type="hidden" name="site_id" value="{{ $site->getKey() }}">
+            <label>Destino CNAME<input name="target" required maxlength="253" autocomplete="off" placeholder="Servidor indicado en EpicStudio"></label>
+            <label>Valor TXT de _epic-verify<input name="verification" required autocomplete="off" placeholder="epic-verify=…"></label>
+            <label class="checkbox-label"><input type="checkbox" name="confirmed" required> Autorizo publicar estos registros en {{ $site->managed_domain }}.</label>
+            <button class="button">Conectar sitio</button>
+        </form>
+    </details>
+
     <div class="dns-toolbar">
         <form method="GET" action="{{ route('dashboard.dns.index') }}" class="dns-filters" role="search" aria-label="Filtrar registros">
             @isset($params['zone'])<input type="hidden" name="zone" value="{{ $params['zone'] }}">@endisset

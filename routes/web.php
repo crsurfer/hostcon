@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminHealthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DnsController;
+use App\Http\Controllers\DomainPanelController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HostingController;
 use App\Http\Controllers\StorefrontController;
@@ -19,6 +20,11 @@ Route::get('/carrito/hosting', [StorefrontController::class, 'plan'])->name('sto
 Route::post('/carrito/hosting', [StorefrontController::class, 'choosePlan'])->name('storefront.choose-plan');
 Route::get('/checkout', [StorefrontController::class, 'review'])->name('storefront.review');
 Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard/domains/{order}/{tab?}', [DomainPanelController::class, 'show'])
+        ->whereUlid('order')->whereIn('tab', ['domain', 'products', 'access', 'dns'])->name('dashboard.domain');
+    Route::post('/dashboard/domains/{order}/{tab}', [DomainPanelController::class, 'update'])
+        ->whereUlid('order')->whereIn('tab', ['domain', 'products', 'access', 'dns'])
+        ->middleware('throttle:40,1,domain-panel')->name('dashboard.domain.update');
     Route::get('/admin', [AdminHealthController::class, 'index'])->name('admin.health');
     Route::post('/admin/health', [AdminHealthController::class, 'refresh'])->middleware('throttle:3,1,admin-health')->name('admin.health.refresh');
     Route::post('/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:8,1')->name('storefront.checkout');
@@ -59,6 +65,7 @@ Route::get('/dashboard/domains', [DashboardController::class, 'domains'])->name(
 Route::prefix('/dashboard/domains/dns')->name('dashboard.dns.')->middleware('throttle:30,1,dns-console')->group(function (): void {
     Route::get('/', [DnsController::class, 'index'])->name('index');
     Route::post('/', [DnsController::class, 'store'])->name('store');
+    Route::post('/connect', [DnsController::class, 'connectSite'])->name('connect');
     Route::get('/settings', [DnsController::class, 'settings'])->name('settings');
     Route::get('/analytics', [DnsController::class, 'analytics'])->name('analytics');
     Route::post('/settings', [DnsController::class, 'saveSettings'])->name('settings.update');

@@ -9,7 +9,7 @@ use Stripe\Exception\ApiErrorException;
 
 final class StorefrontCheckout
 {
-    public function __construct(private readonly Billing $billing) {}
+    public function __construct(private readonly Billing $billing, private readonly DomainRegistration $registration) {}
 
     public function available(): bool
     {
@@ -113,6 +113,9 @@ final class StorefrontCheckout
                 'stripe_subscription_id' => $session['subscription'],
                 'paid_at' => now(), 'domain_expires_at' => now()->addYearNoOverflow(),
             ]);
+            if (filled(config('hostcon.registrar_sandbox_token')) && CloudflareDns::isCustomerDomain($order->domain)) {
+                DB::afterCommit(fn (): string => $this->registration->run($order, 'register'));
+            }
         });
     }
 }
