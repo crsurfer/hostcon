@@ -85,10 +85,32 @@ final class StorefrontController extends Controller
         ]) : redirect()->route('storefront.plan');
     }
 
+    public function account(Request $request): RedirectResponse
+    {
+        $cart = $request->session()->get('storefront.cart');
+        if (! isset($cart['interval'])) {
+            return redirect()->route('storefront.plan');
+        }
+
+        $data = $request->validate([
+            'terms' => ['accepted'],
+            'account' => ['required', 'in:register,login'],
+        ], ['terms.accepted' => 'Aceptá los términos y revisá la política de privacidad para continuar.']);
+        $request->session()->put('storefront.accepted_cart', $cart['key']);
+
+        return redirect()->route($data['account']);
+    }
+
     public function checkout(Request $request, StorefrontCheckout $checkout): RedirectResponse
     {
         abort_unless($checkout->available(), 503);
-        $request->validate(['confirmed' => ['accepted']]);
+        if (! $request->boolean('terms')) {
+            $request->session()->forget('storefront.accepted_cart');
+        }
+        $request->validate(['confirmed' => ['accepted'], 'terms' => ['accepted']], [
+            'terms.accepted' => 'Aceptá los términos y revisá la política de privacidad para continuar.',
+            'confirmed.accepted' => 'Confirmá el total y las condiciones de renovación.',
+        ]);
         $cart = $request->session()->get('storefront.cart');
         if (! isset($cart['interval'])) {
             return redirect()->route('storefront.plan');

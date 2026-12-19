@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminHealthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DnsController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HostingController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\TrustRequestController;
@@ -25,6 +26,13 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
 });
 Route::middleware('guest')->group(function (): void {
+    Route::controller(GoogleAuthController::class)->prefix('auth/google')->middleware('throttle:15,1')->group(function (): void {
+        Route::post('/', 'start')->name('google.start');
+        Route::get('/callback', 'callback')->name('google.callback');
+        Route::get('/confirm', 'confirm')->name('google.confirm');
+        Route::post('/confirm', 'register')->name('google.register');
+    });
+    Route::post('/checkout/cuenta', [StorefrontController::class, 'account'])->name('storefront.account');
     Route::view('/login', 'account-access', ['registering' => false])->name('login');
     Route::view('/register', 'account-access', ['registering' => true])->name('register');
     Route::post('/login', [AccountController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');

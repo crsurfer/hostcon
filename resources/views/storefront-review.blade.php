@@ -20,15 +20,19 @@
             <p role="status">El checkout todavía no está habilitado.</p>
         @else
             <p class="sandbox-note">Stripe Sandbox. No se mueve dinero real, no se registra el dominio y no se efectúan renovaciones.</p>
-            @auth
-                <form class="checkout-confirm" method="POST" action="{{ route('storefront.checkout') }}">
-                    @csrf
-                    <label><input type="checkbox" name="confirmed" required> Revisé el total y las condiciones de renovación.</label>
+            <form class="checkout-confirm" method="POST" action="{{ route(auth()->check() ? 'storefront.checkout' : 'storefront.account') }}">
+                @csrf
+                @include('checkout-consent')
+                @auth
+                    <label class="checkbox-label"><input type="checkbox" name="confirmed" required> Revisé el total y las condiciones de renovación.</label>
                     <button class="button" type="submit">Continuar a Stripe</button>
-                </form>
-            @else
-                <div class="actions"><a class="button" href="{{ route('register') }}">Crear cuenta y continuar</a><a class="text-link" href="{{ route('login') }}">Ya tengo cuenta</a></div>
-            @endauth
+                @else
+                    <div class="actions">
+                        <button class="button" type="submit" name="account" value="register">Crear cuenta y continuar</button>
+                        <button class="text-link" type="submit" name="account" value="login">Ya tengo cuenta</button>
+                    </div>
+                @endauth
+            </form>
         @endif
     </div>
 @endsection

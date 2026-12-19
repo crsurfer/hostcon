@@ -47,7 +47,7 @@
             <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) Mi cuenta</a>
         </div>
     </header>
-    @unless ($insideConsole)
+    @unless ($insideConsole || request()->routeIs('login', 'register', 'google.confirm'))
         @include('domain-search')
     @endunless
     <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>

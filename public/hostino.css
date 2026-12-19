@@ -377,8 +377,27 @@ h1 + p, h2 + p { margin-top: 1rem; }
 .cart-summary dt { overflow-wrap: anywhere; }
 .cart-summary dd { flex: none; }
 .cart-summary h2 { font-size: 1.65rem; }
-.checkout-confirm { display: grid; gap: .85rem; justify-items: start; }
-.storefront-account { max-width: 30rem; }
+.checkout-confirm { display: grid; gap: .85rem; justify-items: start; margin-top: 1.3rem; }
+.checkout-confirm .checkbox-label, .trust-form .checkout-consent .checkbox-label { display: flex; align-items: start; gap: .65rem; cursor: pointer; }
+.checkout-confirm input[type="checkbox"], .trust-form .checkout-consent input[type="checkbox"] { width: 1.1rem; height: 1.1rem; flex: none; margin: .17rem 0 0; accent-color: var(--accent); }
+.checkout-consent a { color: inherit; text-underline-offset: .18em; }
+.checkout-consent .privacy-settings { display: inline-block; margin: .35rem 0 0 1.75rem; font-size: .9rem; color: var(--muted); }
+.checkout-confirm .actions { margin-top: .35rem; }
+.checkout-confirm .text-link { color: inherit; background: none; border: 0; padding: .5rem 0; cursor: pointer; font: inherit; font-weight: 700; text-decoration: underline; }
+.account-page { display: grid; place-items: center; min-height: calc(100svh - 5rem); padding-block: clamp(2rem, 5vw, 4rem); }
+.storefront-account { width: min(100%, 27rem); min-width: 0; overflow-wrap: anywhere; }
+.storefront-account h1 { text-align: center; margin: 0 0 1.65rem; font-size: clamp(2rem, 5vw, 2.85rem); letter-spacing: -.055em; }
+.storefront-account .trust-form .button { justify-self: stretch; margin-top: .35rem; }
+.storefront-account .trust-form input:not([type="checkbox"]) { min-height: 2.95rem; border-radius: .5rem; font-size: 1rem; }
+.storefront-account [role="alert"] { padding: .8rem 1rem; border-left: 3px solid var(--accent); background: var(--accent-wash); list-style: none; margin-bottom: 1rem; }
+.account-switch { margin-top: 1.35rem; text-align: center; }
+.account-switch a { font-weight: 650; text-underline-offset: .22em; }
+.google-button { display: flex; align-items: center; justify-content: center; gap: .75rem; min-height: 3rem; width: 100%; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: var(--surface); font: inherit; font-weight: 650; cursor: pointer; }
+.google-button:enabled:hover { border-color: var(--muted); }
+.google-button:disabled { cursor: not-allowed; flex-wrap: wrap; padding: .65rem; gap: .5rem; }
+.google-button small { font-size: .76rem; color: var(--muted); font-weight: 500; }
+.account-divider { display: flex; align-items: center; gap: 1rem; color: var(--muted); font-size: .88rem; margin-block: 1.25rem; }
+.account-divider::before, .account-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .trust-form .checkbox-label { display: flex; gap: .55rem; align-items: start; }
 .trust-form .checkbox-label input { width: auto; }
 .quiet-button { border: 0; padding: .25rem; color: var(--accent-text); background: transparent; cursor: pointer; text-decoration: underline; }

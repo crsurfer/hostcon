@@ -215,12 +215,26 @@ final class HostingTest extends TestCase
             ->assertOk()->assertSee($domain)->assertSee('cafedeprueba.net')->assertSee('Catálogo de prueba');
         $this->post(route('storefront.select'), ['domain' => $domain])->assertRedirect(route('storefront.plan'));
         $this->post(route('storefront.choose-plan'), ['interval' => 'monthly'])->assertRedirect(route('storefront.review'));
-        $this->get(route('storefront.review'))->assertOk()->assertSee('US$22.98')->assertSee(route('register'));
+        $this->get(route('storefront.review'))->assertOk()->assertSee('US$22.98')
+            ->assertSee(route('storefront.account'))->assertSee(route('terms'))
+            ->assertSee(route('privacy'))->assertSee(route('privacy.choices'))
+            ->assertDontSee('name="terms" required checked', false);
+        foreach (['register', 'login'] as $account) {
+            $this->post(route('storefront.account'), ['account' => $account])->assertSessionHasErrors('terms');
+            $this->post(route('storefront.account'), ['account' => $account, 'terms' => 'on'])->assertRedirect(route($account));
+        }
+        $this->get(route('register'))->assertSee('name="terms" required checked', false);
         $this->post(route('storefront.checkout'), ['confirmed' => 'on'])->assertRedirect(route('login'));
         $credentials = ['email' => 'qa-native@example.com', 'password' => 'sandbox-checkout-test'];
         $this->post(route('register.submit'), $credentials + [
             'name' => 'Hostino QA', 'password_confirmation' => $credentials['password'], 'terms' => 'on',
         ])->assertRedirect(route('storefront.review'));
+
+        $this->get(route('storefront.review'))->assertSee('name="terms" required checked', false);
+        $this->post(route('storefront.checkout'), ['confirmed' => 'on'])->assertSessionHasErrors('terms');
+        $this->get(route('storefront.review'))->assertDontSee('name="terms" required checked', false);
+        $this->post(route('storefront.checkout'), ['terms' => 'on'])->assertSessionHasErrors('confirmed');
+        $this->assertDatabaseCount('storefront_orders', 0);
 
         $transport = $this->createMock(ClientInterface::class);
         $transport->expects($this->exactly(2))->method('request')->willReturnCallback(
@@ -247,7 +261,7 @@ final class HostingTest extends TestCase
         ApiRequestor::setHttpClient($transport);
         try {
             for ($attempt = 0; $attempt < 2; $attempt++) {
-                $this->post(route('storefront.checkout'), ['confirmed' => 'on'])
+                $this->post(route('storefront.checkout'), ['confirmed' => 'on', 'terms' => 'on'])
                     ->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_storefront');
             }
         } finally {

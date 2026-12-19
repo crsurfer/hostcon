@@ -23,9 +23,8 @@ final class AccountController extends Controller
         $user = User::query()->create([
             'name' => $account['name'], 'email' => $account['email'], 'password' => $account['password'],
         ]);
-        Auth::login($user);
 
-        return $this->entered($request);
+        return $this->signIn($request, $user);
     }
 
     public function login(Request $request): RedirectResponse
@@ -51,10 +50,17 @@ final class AccountController extends Controller
         return redirect()->route('home');
     }
 
+    public function signIn(Request $request, User $user): RedirectResponse
+    {
+        Auth::login($user);
+
+        return $this->entered($request);
+    }
+
     private function entered(Request $request): RedirectResponse
     {
         $request->session()->regenerate();
-        $request->session()->forget('hosting.site_id');
+        $request->session()->forget(['hosting.site_id', 'google']);
 
         return redirect()->route($request->session()->has('storefront.cart') ? 'storefront.review' : 'dashboard');
     }
