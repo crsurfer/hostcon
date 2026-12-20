@@ -44,12 +44,16 @@
                 </details>
             </nav>
             @endif
-            @include('language-menu')
-            <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
+            <div class="header-account">
+                @include('language-menu')
+                <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
+            </div>
         </div>
     </header>
-    @unless ($insideConsole || request()->routeIs('login', 'register', 'google.confirm'))
-        @include('domain-search')
+    @unless ($insideConsole || request()->routeIs('home', 'login', 'register', 'google.confirm'))
+        <section class="domain-search-section" aria-label="{{ __('Buscador de dominios') }}">
+            @include('domain-search')
+        </section>
     @endunless
     <main id="contenido" class="@yield('main-class', 'shell page')">@yield('content')</main>
     <footer class="site-footer">

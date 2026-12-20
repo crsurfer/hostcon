@@ -23,9 +23,8 @@
             @auth
                 <section class="welcome">
                     <h1>{{ __('Mi cuenta') }}</h1>
-                    <button class="quick" data-search>@include('nav-icon',['icon'=>'search']) {{ __('Buscar dominios y herramientas') }} <kbd>Ctrl K</kbd></button>
                     <div class="shortcuts">
-                        @foreach (['domains'=>['globe',__('Dominios'),$domains->count() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->count() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orders->count()]] as $key=>[$icon,$label,$count])
+                        @foreach (['domains'=>['globe',__('Dominios'),$domains->count() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->count() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orderCount]] as $key=>[$icon,$label,$count])
                             <a href="{{ $key === 'domains' ? route('dashboard.domains') : route('dashboard.account',$key) }}">@include('nav-icon',['icon'=>$icon]) {{ $label }} <b>{{ $count }}</b> ›</a>
                         @endforeach
                     </div>

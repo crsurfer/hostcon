@@ -20,7 +20,7 @@
 .bar a, #rail nav a, #rail summary, .quick, .shortcuts a, #finder a { display:flex; align-items:center; gap:10px; text-decoration:none }
 .bar .context { margin-right:auto; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block }
 #rail nav { padding:12px }
-#rail nav a, #rail summary, .profile a, .profile button, #finder a { border-radius:7px; padding:7px 11px; min-height:35px; margin:1px 0 }
+#rail nav a, #rail summary, .profile a, .profile button, #finder a { border-radius:7px; padding:6px 12px; min-height:36px; margin:2px 0 }
 #rail nav a:hover, #rail summary:hover, .profile a:hover, .profile button:hover, #finder a:hover, .shortcuts a:hover { background:var(--raised) }
 #rail nav a[aria-current] { background:var(--selected); font-weight:600 }
 #rail summary, .profile summary { list-style:none }
@@ -30,7 +30,7 @@
 #rail small { display:block; padding:17px 11px 6px; color:var(--muted); font-size:13px; margin-top:15px; border-top:1px solid var(--line) }
 #rail .nav-icon, .quick .nav-icon, .shortcuts .nav-icon { color:var(--muted); width:16px; height:16px }
 .quick, .console input[type=search], .console select[data-status] { border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:9px; padding:8px 11px; max-width:100% }
-.quick { width:100%; margin-bottom:12px; box-shadow:0 1px 2px #1111 }
+.quick { width:100%; margin-bottom:12px }
 .quick:hover { border-color:var(--muted) }
 kbd { margin-left:auto; font:12px system-ui; flex:none }
 .profile { position:relative }
@@ -43,19 +43,16 @@ kbd { margin-left:auto; font:12px system-ui; flex:none }
 .profile button { color:var(--accent-text) }
 .console main { padding:32px; margin:auto; max-width:1520px; min-width:0 }
 .console main:not(.dns-console) { max-width:1100px }
-.console main h1 { font-size:30px; letter-spacing:-.035em; line-height:1.2; margin:0 0 8px }
+.console main h1 { font-weight:600; font-size:28px; letter-spacing:-.035em; line-height:1.2; margin:0 0 8px }
 .console main h1 + p, .console main > p { color:var(--muted); margin-bottom:24px }
 .console main h2 { font-size:17px; line-height:1.4; letter-spacing:-.015em; margin-block:15px 8px }
 .console .dashboard { margin:auto; max-width:none }
 .console .button, .console .dns-secondary { padding:7px 14px; min-height:36px; font-size:14px; border-radius:8px }
-.console .button { background:var(--accent); border-color:var(--accent); color:white }
-.console .button:hover { filter:brightness(.92) }
-.welcome { padding:38px 0 34px }
-.welcome h1 { text-align:center }
-.welcome .quick { margin:30px 0 20px; padding:12px 16px; box-shadow:0 1px 4px #1111,0 0 0 5px var(--raised) }
+.welcome { margin-bottom:32px }
 .shortcuts { display:grid; grid-template-columns:repeat(3,1fr); gap:20px }
 .shortcuts a { padding:14px 12px; border-bottom:1px solid var(--line) }
-.shortcuts b { margin-left:auto; font-size:17px }
+.shortcuts b { margin-left:auto; font-size:16px }
+.shortcuts b, .dns-table { font-variant-numeric:tabular-nums }
 .console .dm-section { border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:0 18px }
 .console .dm-row { padding:16px 0 }
 .console .dm-row:last-child { border-bottom:0 }
@@ -85,13 +82,13 @@ kbd { margin-left:auto; font:12px system-ui; flex:none }
     .console { padding:0 }
     #rail { display:none }
     .console.menu-open #rail { display:block; box-shadow:0 0 0 100vw #16192155 }
-    .console .mobile { display:block!important }
+    .console .mobile { display:block!important; min-width:40px; min-height:40px }
+    #rail nav a, #rail summary, #finder a { min-height:40px }
+    .welcome { margin-bottom:24px }
     .bar { padding:0 12px; gap:12px }
     .console main { padding:24px 16px }
     .console main h1 { font-size:26px }
     .shortcuts { grid-template-columns:1fr; gap:0 }
-    .welcome { padding:8px 0 20px }
-    .welcome kbd { display:none }
     .console .dm-section { padding-inline:12px }
     .console .dns-actions { gap:10px }
     .console .dns-table { max-width:100% }

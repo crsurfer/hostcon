@@ -8,10 +8,8 @@
             <div>
                 <h1>{{ __('Todo empieza con') }} <br>{{ __('tu dirección web.') }}</h1>
                 <p class="lead">{{ __('Encontrá un dominio para tu negocio y elegí el alojamiento desde Hostino.') }}</p>
-                <div class="actions">
-                    <a href="{{ route('storefront.search') }}" class="button">{{ __('Buscar dominios') }}</a>
-                    <a href="#hosting" class="text-link">{{ __('Comparar planes de hosting') }}</a>
-                </div>
+                @include('domain-search', ['hero' => true])
+                <a href="#hosting" class="text-link">{{ __('Comparar planes de hosting') }}</a>
             </div>
             @include('hosting-illustration')
         </div>

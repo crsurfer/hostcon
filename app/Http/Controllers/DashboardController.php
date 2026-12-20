@@ -31,7 +31,7 @@ class DashboardController extends Controller
     public function account(Request $request, string $section, CloudflareDns $dns, CloudflareRegistrar $registrar): Response
     {
         if (in_array($section, ['platform', 'nameservers'], true)) {
-            abort_unless((string) $request->user()->getKey() === (string) config('hostcon.admin_user_id'), 403);
+            abort_unless($request->user()->isPlatformAdmin(), 403);
             $data = compact('section');
             try {
                 $zone = $dns->platformZone();
@@ -94,11 +94,16 @@ class DashboardController extends Controller
 
     private function page(Request $request, string $view, array $data = []): Response
     {
-        $site = HostedSite::query()->find($request->session()->get('hosting.site_id', ''));
-        $orders = $request->user()
-            ? StorefrontOrder::query()->where('user_id', $request->user()->getKey())->latest()->get()
-            : collect();
+        $site = $request->session()->has('hosting.site_id') ? HostedSite::find($request->session()->get('hosting.site_id')) : null;
         $userId = $request->user()?->getKey();
+        $showPlatform = $request->user()?->isPlatformAdmin() ?? false;
+        $purchases = StorefrontOrder::query()->where('user_id', $userId);
+        if ($userId && $view === 'dashboard' && ! $site) {
+            $data['orderCount'] = $purchases->count();
+        } elseif (in_array($data['section'] ?? null, ['billing', 'invoices'], true)) {
+            $data['orders'] = $purchases->latest()->get();
+        }
+
         $domains = $userId ? StorefrontOrder::query()->where('status', 'paid')
             ->where(function (Builder $query) use ($userId): void {
                 $query->where('domain_owner_id', $userId)
@@ -110,6 +115,7 @@ class DashboardController extends Controller
             ? ManagedDnsZone::query()->where('user_id', $request->user()->getKey())->orderBy('managed_domain')->get()
             : collect();
 
-        return response()->view($view, $data + ['showPlatform' => $userId !== null && (string) $userId === (string) config('hostcon.admin_user_id'), 'site' => $site, 'orders' => $orders, 'zones' => $zones, 'domains' => $domains])->header('Cache-Control', 'no-store');
+        return response()->view($view, $data + compact('showPlatform', 'site', 'zones', 'domains'))
+            ->header('Cache-Control', 'no-store');
     }
 }

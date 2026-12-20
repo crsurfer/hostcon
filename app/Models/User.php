@@ -17,6 +17,13 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public function isPlatformAdmin(): bool
+    {
+        $admin = config('hostcon.admin_user_id');
+
+        return filled($admin) && (string) $this->getKey() === (string) $admin;
+    }
+
     /**
      * Get the attributes that should be cast.
      *

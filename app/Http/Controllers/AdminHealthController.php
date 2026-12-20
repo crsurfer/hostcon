@@ -31,7 +31,6 @@ final class AdminHealthController extends Controller
 
     private function authorizeAdmin(Request $request): void
     {
-        $admin = config('hostcon.admin_user_id');
-        abort_unless(filled($admin) && (string) $request->user()?->getKey() === (string) $admin, 403);
+        abort_unless($request->user()?->isPlatformAdmin(), 403);
     }
 }

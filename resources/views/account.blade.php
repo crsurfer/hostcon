@@ -80,7 +80,7 @@
             @break
         @case('dns')
             <p>{{ __('Elegí una zona verificada para consultar sus registros, nameservers y ajustes de seguridad.') }}</p>
-            @if((string) auth()->id() === (string) config('hostcon.admin_user_id'))
+            @if($showPlatform)
                 <div class="dm-row"><div><h2>hostino.co</h2><p>{{ __('Plataforma · Solo lectura') }}</p></div>
                     <div class="dns-actions"><a href="{{ route('dashboard.account','platform') }}">{{ __('Registros') }}</a><a href="{{ route('dashboard.account','nameservers') }}">Nameservers</a></div>
                 </div>

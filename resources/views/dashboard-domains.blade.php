@@ -10,9 +10,8 @@
             @include('domain-list')
             <div class="actions">
                 <a class="button" href="{{ route('storefront.search') }}">{{ __('Buscar dominio') }}</a>
-                <a class="text-link" href="{{ route('dashboard') }}">{{ __('Volver a mi cuenta') }}</a>
+                <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
             </div>
-            <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
         @elseif (! $site)
             <p>{{ __('Entrá a tu cuenta para ver los dominios de tu sitio.') }}</p>
             <a class="button" href="{{ route('dashboard') }}">{{ __('Mi cuenta') }}</a>

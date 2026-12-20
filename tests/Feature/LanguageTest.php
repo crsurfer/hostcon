@@ -31,6 +31,14 @@ final class LanguageTest extends TestCase
         $this->post('/language', ['language' => 'invalid', 'path' => '/'])->assertSessionHasErrors('language');
     }
 
+    public function test_english_domain_results_and_registration_hint(): void
+    {
+        config(['hostcon.storefront_qa' => true, 'hostcon.registrar_sandbox_token' => null]);
+        $this->withHeader('CF-IPCountry', 'US');
+        $this->get('/register')->assertOk()->assertSee('Password (at least 8 characters)');
+        $this->get(route('storefront.search', ['q' => 'estudio.com']))->assertOk()->assertSee('Domains for estudio.com');
+    }
+
     public function test_english_pages_and_account_navigation(): void
     {
         $this->withHeader('CF-IPCountry', 'GB');

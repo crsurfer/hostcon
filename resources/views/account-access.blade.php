@@ -42,7 +42,7 @@
                     <label>{{ __('Nombre') }}<input name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="100"></label>
                 @endif
                 <label>{{ __('Correo') }}<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required maxlength="254"></label>
-                <label>{{ __('Contraseña') }}{{ $registering ? __(' (mínimo 8 caracteres)') : '' }}<input type="password" name="password" autocomplete="{{ $registering ? 'new-password' : 'current-password' }}" required maxlength="72" @if($registering) minlength="8" @endif></label>
+                <label>{{ __('Contraseña') }}{{ $registering ? ' '.__('(mínimo 8 caracteres)') : '' }}<input type="password" name="password" autocomplete="{{ $registering ? 'new-password' : 'current-password' }}" required maxlength="72" @if($registering) minlength="8" @endif></label>
                 @if ($registering)
                     <label>{{ __('Confirmá tu contraseña') }}<input type="password" name="password_confirmation" autocomplete="new-password" required minlength="8" maxlength="72"></label>
                     @include('checkout-consent')

@@ -15,26 +15,29 @@
 @php
     $section = request()->route('section');
     $platform = in_array($section, ['platform','nameservers'], true);
-    $admin = auth()->check() && (string) auth()->id() === (string) config('hostcon.admin_user_id');
     $dnsPage = request()->routeIs('dashboard.dns.*');
     $panel = request()->routeIs('dashboard.domain');
-    $context = $platform ? 'hostino.co' : ($dnsPage ? $site->managed_domain : ($panel ? $order->domain : __('Mi cuenta')));
-    $links = [__('Inicio') => route('dashboard'), __('Dominios') => route('dashboard.domains'), __('Buscar dominio') => route('storefront.search')];
+    $context = $platform ? 'hostino.co' : ($dnsPage ? $site->managed_domain : ($panel ? $order->domain : (request()->routeIs('dashboard') ? 'Hostino' : __('Mi cuenta'))));
+    $links = [
+        'home' => [route('dashboard'), __('Inicio')],
+        'domains' => [route('dashboard.domains'), __('Mis dominios')],
+        'search' => [route('storefront.search'), __('Buscar dominio')],
+    ];
     if (auth()->check()) {
-        foreach (['migration'=>__('Migrar dominio'),'dns'=>__('Zonas DNS'),'email'=>__('Correo'),'billing'=>__('Facturación'),'invoices'=>__('Facturas'),'profile'=>__('Configuración')] as $key => $label) {
-            $links[$label] = route('dashboard.account', $key);
+        foreach (['migration'=>'Migrar dominio', 'dns'=>'Zonas DNS', 'email'=>'Correo', 'billing'=>'Facturación', 'invoices'=>'Facturas', 'profile'=>'Configuración'] as $key => $label) {
+            $links[$key] = [route('dashboard.account', $key), __($label)];
         }
     }
     if (session()->has('hosting.site_id')) {
-        $links['Hosting'] = route('hosting.show');
+        $links['hosting'] = [route('hosting.show'), 'Hosting'];
     }
     if ($dnsPage) {
-        foreach (['index'=>__('Registros'),'analytics'=>__('Analítica'),'settings'=>__('Nameservers y ajustes')] as $key => $label) {
-            $links[$label] = route('dashboard.dns.'.$key, $params);
+        foreach (['index'=>'Registros', 'analytics'=>'Analítica', 'settings'=>'Nameservers y ajustes'] as $key => $label) {
+            $links[$key] = [route('dashboard.dns.'.$key, $params), __($label)];
         }
-    } elseif ($admin) {
-        $links[__('Registros de hostino.co')] = route('dashboard.account','platform');
-        $links[__('Nameservers de hostino.co')] = route('dashboard.account','nameservers');
+    } elseif (auth()->user()?->isPlatformAdmin()) {
+        $links['platform'] = [route('dashboard.account','platform'), __('Registros de hostino.co')];
+        $links['nameservers'] = [route('dashboard.account','nameservers'), __('Nameservers de hostino.co')];
     }
 @endphp
 <a href="#contenido" class="skip-link">{{ __('Ir al contenido') }}</a>
@@ -46,9 +49,9 @@
     <nav aria-label="{{ __('Panel de Hostino') }}">
         <button class="quick" data-search>@include('nav-icon',['icon'=>'search']) {{ __('Buscar…') }} <kbd>Ctrl K</kbd></button>
         @if ($dnsPage || $panel || $platform)
-            <a href="{{ $links[__('Dominios')] }}">{{ __('← Volver a dominios') }}</a>
+            <a href="{{ $links['domains'][0] }}">{{ __('← Volver a dominios') }}</a>
         @endif
-        <a href="{{ $links[__('Inicio')] }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>@include('nav-icon',['icon'=>'grid']) {{ __('Inicio') }}</a>
+        <a href="{{ $links['home'][0] }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>@include('nav-icon',['icon'=>'grid']) {{ __('Inicio') }}</a>
         @auth
             <details hidden id="recent" data-user="{{ auth()->id() }}">
                 <summary>@include('nav-icon',['icon'=>'link']) {{ __('Recientes') }}</summary>
@@ -58,8 +61,8 @@
         <details open>
             <summary>@include('nav-icon',['icon'=>'globe']) {{ __('Dominios') }}</summary>
             <div>
-                @foreach ([__('Dominios'),__('Buscar dominio'),__('Migrar dominio')] as $label)
-                    @isset($links[$label])<a href="{{ $links[$label] }}">{{ $label === __('Dominios') ? __('Mis dominios') : $label }}</a>@endisset
+                @foreach (['domains','search','migration'] as $key)
+                    @isset($links[$key])<a href="{{ $links[$key][0] }}">{{ $links[$key][1] }}</a>@endisset
                 @endforeach
             </div>
         </details>
@@ -77,24 +80,24 @@
             <details open>
                 <summary>@include('nav-icon',['icon'=>'server']) DNS</summary>
                 <div>
-                    @foreach ([__('Zonas DNS'),__('Registros'),__('Analítica'),__('Nameservers y ajustes'),__('Registros de hostino.co'),__('Nameservers de hostino.co')] as $label)
-                        @isset($links[$label])<a href="{{ $links[$label] }}">{{ $label }}</a>@endisset
+                    @foreach (['dns','index','analytics','settings','platform','nameservers'] as $key)
+                        @isset($links[$key])<a href="{{ $links[$key][0] }}">{{ $links[$key][1] }}</a>@endisset
                     @endforeach
                 </div>
             </details>
         @endif
-        @isset($links['Hosting'])<a href="{{ $links['Hosting'] }}">@include('nav-icon',['icon'=>'window']) Hosting</a>@endisset
+        @isset($links['hosting'][0])<a href="{{ $links['hosting'][0] }}">@include('nav-icon',['icon'=>'window']) Hosting</a>@endisset
         @auth
-            <a href="{{ $links[__('Correo')] }}">@include('nav-icon',['icon'=>'mail']) {{ __('Correo') }}</a>
+            <a href="{{ $links['email'][0] }}">@include('nav-icon',['icon'=>'mail']) {{ __('Correo') }}</a>
             <small>{{ __('Cuenta') }}</small>
-            <a href="{{ $links[__('Facturación')] }}" @if($section === 'invoices') aria-current="page" @endif>@include('nav-icon',['icon'=>'billing']) {{ __('Facturación') }}</a>
-            <a href="{{ $links[__('Configuración')] }}">@include('nav-icon',['icon'=>'account']) {{ __('Configuración') }}</a>
+            <a href="{{ $links['billing'][0] }}" @if($section === 'invoices') aria-current="page" @endif>@include('nav-icon',['icon'=>'billing']) {{ __('Facturación') }}</a>
+            <a href="{{ $links['profile'][0] }}">@include('nav-icon',['icon'=>'account']) {{ __('Configuración') }}</a>
         @endauth
     </nav>
 </aside>
 <header class="bar">
-    <button class="mobile" data-menu aria-label="{{ __('Abrir menú') }}" aria-controls="rail">☰</button>
-    <a href="{{ $links[__('Inicio')] }}" class="context">{{ $context }}</a>
+    <button class="mobile" data-menu aria-expanded="false" aria-label="{{ __('Abrir menú') }}" aria-controls="rail">☰</button>
+    <a href="{{ $links['home'][0] }}" class="context">{{ $context }}</a>
     @include('language-menu')
     <a href="{{ route('help') }}">@include('nav-icon',['icon'=>'help']) {{ __('Ayuda') }}</a>
     @auth
@@ -102,8 +105,8 @@
             <summary aria-label="{{ __('Menú de usuario') }}">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</summary>
             <div>
                 <strong>{{ auth()->user()->name }}</strong><p>{{ auth()->user()->email }}</p>
-                <a href="{{ $links[__('Configuración')] }}">{{ __('Configuración') }}</a>
-                <a href="{{ $links[__('Facturación')] }}">{{ __('Facturación') }}</a>
+                <a href="{{ $links['profile'][0] }}">{{ __('Configuración') }}</a>
+                <a href="{{ $links['billing'][0] }}">{{ __('Facturación') }}</a>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button>{{ __('Cerrar sesión') }}</button></form>
             </div>
         </details>
@@ -114,7 +117,7 @@
     <button data-close aria-label="{{ __('Cerrar') }}">×</button>
     <input type="search" aria-label="{{ __('Buscar en mi cuenta') }}" placeholder="{{ __('Buscar en mi cuenta') }}" autofocus>
     <div>
-        @foreach($links as $label => $href)<a href="{{ $href }}">{{ $label }}</a>@endforeach
+        @foreach($links as [$href, $label])<a href="{{ $href }}">{{ $label }}</a>@endforeach
         @foreach($domains ?? [] as $item)<a href="{{ route('dashboard.domain',$item) }}">{{ $item->domain }}</a>@endforeach
         @foreach($zones ?? [] as $item)<a href="{{ route('dashboard.dns.index',['zone'=>$item->id]) }}">DNS · {{ $item->managed_domain }}</a>@endforeach
         <p hidden>{{ __('Sin resultados') }}</p>

@@ -1,4 +1,10 @@
 const rail = document.querySelector('#rail');
+const menuButton = document.querySelector('.bar [data-menu]');
+function toggleMenu(open) {
+    document.body.classList.toggle('menu-open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
+    (open ? rail.querySelector('[data-menu]') : menuButton).focus();
+}
 const profile = document.querySelector('.profile');
 const finder = document.querySelector('#finder');
 const search = finder.querySelector('input');
@@ -9,20 +15,23 @@ document.querySelectorAll('#rail nav a, .switch a').forEach(link => {
 });
 document.addEventListener('click', event => {
     if (!profile?.contains(event.target)) profile?.removeAttribute('open');
-    if (event.target.closest('[data-menu]')) document.body.classList.toggle('menu-open');
-    else if (!rail.contains(event.target)) document.body.classList.remove('menu-open');
+    if (event.target.closest('[data-menu]')) toggleMenu(!document.body.classList.contains('menu-open'));
+    else if (document.body.classList.contains('menu-open') && !rail.contains(event.target)) toggleMenu(false);
     if (event.target.closest('[data-close]')) event.target.closest('dialog').close();
 });
 function openSearch() {
-    document.body.classList.remove('menu-open');
+    if (document.body.classList.contains('menu-open')) toggleMenu(false);
     finder.showModal();
     search.select();
 }
 document.querySelectorAll('[data-search]').forEach(button => button.addEventListener('click', openSearch));
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-        document.body.classList.remove('menu-open');
-        profile?.removeAttribute('open');
+        if (document.body.classList.contains('menu-open')) toggleMenu(false);
+        if (profile?.open) {
+            profile.open = false;
+            profile.querySelector('summary').focus();
+        }
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
         event.preventDefault();

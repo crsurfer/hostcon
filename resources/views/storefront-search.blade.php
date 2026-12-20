@@ -3,8 +3,8 @@
 @section('title', __('Buscador de dominios · Hostino'))
 
 @section('content')
-    <div class="storefront">
-        <h1>{{ $search && ! $message ? __('Dominios para ').$search : __('Encontrá tu dominio') }}</h1>
+    <div class="storefront search-results">
+        <h1>{{ $search && ! $message ? __('Dominios para :domain', ['domain' => $search]) : __('Encontrá tu dominio') }}</h1>
         @if (! $registrar && config('hostcon.storefront_qa'))
             <p class="sandbox-note">{{ __('Catálogo de prueba. La disponibilidad y los precios son ilustrativos.') }}</p>
         @endif

@@ -3,7 +3,10 @@
         if (!event.target.closest('.language-menu')) document.querySelector('.language-menu')?.removeAttribute('open');
     });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') document.querySelector('.language-menu')?.removeAttribute('open');
+        if (event.key !== 'Escape') return;
+        const menu = document.querySelector('.language-menu[open]');
+        if (menu?.contains(document.activeElement)) menu.querySelector('summary').focus();
+        menu?.removeAttribute('open');
     });
     const root = document.documentElement;
     const storageKey = 'hostino-theme';
