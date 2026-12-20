@@ -1,7 +1,7 @@
-@extends('layout')
+@extends('console-layout')
 
 @section('title', $order->domain.' · Dominios · Hostino')
-@section('main-class', 'shell domain-workspace')
+@section('main-class', 'domain-workspace')
 
 @section('content')
     @php
@@ -10,20 +10,11 @@
         $owner = $role === 'owner';
         $buyer = (int) $order->user_id === (int) auth()->id();
     @endphp
-    <a class="dm-back" href="{{ route('dashboard.domains') }}">← Mis dominios</a>
     <header class="dm-heading">
         <h1>{{ $order->domain }}</h1>
         <span class="dm-badge">Prueba</span>
     </header>
-    @unless ($invited)
-        <nav class="dm-tabs" aria-label="Administración del dominio">
-            @foreach ($tabs as $key => [$icon, $label])
-                <a href="{{ route('dashboard.domain', [$order, $key]) }}" @if ($tab === $key) aria-current="page" @endif>
-                    @include('nav-icon', ['icon' => $icon]) {{ $label }}
-                </a>
-            @endforeach
-        </nav>
-    @endunless
+
     @if (session('domain_status'))
         <p class="dns-notice" role="status">{{ session('domain_status') }}</p>
     @endif

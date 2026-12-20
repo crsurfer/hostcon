@@ -21,6 +21,19 @@ final class CloudflareRegistrar
         return collect($result['domains'] ?? [])->keyBy('name')->all();
     }
 
+    public function transferCheck(string $domain, string $code): bool
+    {
+        $entry = ['domain_name' => $domain];
+        if ($code !== '') {
+            $entry['auth_code'] = base64_encode($code);
+        }
+        $result = $this->request('POST', 'domain-transfer-check', ['domains' => [$entry]], true);
+        $status = $result['domains'][$domain]['transferable'] ?? null;
+        abort_unless(is_bool($status), 502, 'No se pudo confirmar la elegibilidad.');
+
+        return $status;
+    }
+
     public function register(string $domain, bool $live = false): array
     {
         return $this->request('POST', 'registrations', [

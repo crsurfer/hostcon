@@ -8,13 +8,7 @@
     <section class="dashboard-panel">
         <h2>Nameservers asignados</h2>
         <p>Copiá estos valores al registrador del dominio para delegar el DNS.</p>
-        <ul class="dns-nameservers">
-            @forelse ($zone['name_servers'] ?? [] as $server)
-                <li><span class="dns-type">NS</span><code>{{ $server }}</code></li>
-            @empty
-                <li>El proveedor todavía no devolvió nameservers para esta zona.</li>
-            @endforelse
-        </ul>
+        @include('nameservers')
         @if (! empty($zone['vanity_name_servers']))
             <p>Personalizados: {{ implode(', ', $zone['vanity_name_servers']) }}</p>
         @endif

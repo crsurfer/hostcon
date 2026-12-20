@@ -1,4 +1,4 @@
-@extends('layout')
+@extends('console-layout')
 
 @section('title', 'Tu pedido · Hostino')
 

@@ -1,9 +1,8 @@
-@extends('layout')
+@extends('console-layout')
 
 @section('title', 'Activá el hosting · Hostino')
 
 @section('content')
-    @include('dashboard-nav')
     <h1>Hosting para {{ $site->name }}</h1>
     <p>Dirección incluida <strong>{{ $site->hostname }}</strong></p>
     @if ($simulated)

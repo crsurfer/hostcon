@@ -1,11 +1,10 @@
-@extends('layout')
+@extends('console-layout')
 
 @section('title', 'Mi cuenta · Hostino')
 
 @section('content')
     <div class="dashboard">
         @if ($site)
-            @include('dashboard-nav')
             <h1>{{ $site->name }}</h1>
             <p>{{ $site->hostname }}</p>
             <div class="dashboard-panel">
@@ -21,18 +20,24 @@
                 </div>
             </div>
         @else
-            <h1>Mi cuenta</h1>
             @auth
+                <section class="welcome">
+                    <h1>Mi cuenta</h1>
+                    <button class="quick" data-search>@include('nav-icon',['icon'=>'search']) Buscar dominios y herramientas <kbd>Ctrl K</kbd></button>
+                    <div class="shortcuts">
+                        @foreach (['domains'=>['globe','Dominios',$domains->count()], 'dns'=>['server','Zonas DNS',$zones->count()], 'billing'=>['billing','Pedidos',$orders->count()]] as $key=>[$icon,$label,$count])
+                            <a href="{{ $key === 'domains' ? route('dashboard.domains') : route('dashboard.account',$key) }}">@include('nav-icon',['icon'=>$icon]) {{ $label }} <b>{{ $count }}</b> ›</a>
+                        @endforeach
+                    </div>
+                </section>
                 <h2 class="dm-title">Mis dominios</h2>
                 @include('domain-list')
-                <h2 class="dm-title">Pedidos y pagos</h2>
-                @include('storefront-orders')
                 <div class="actions">
                     <a class="button" href="{{ route('storefront.search') }}">Buscar un dominio</a>
-                    <a class="text-link" href="{{ route('dashboard.domains') }}">Mis dominios</a>
-                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="quiet-button" type="submit">Cerrar sesión</button></form>
+                    <a class="text-link" href="{{ route('dashboard.account','migration') }}">Migrar dominio</a>
                 </div>
             @else
+                <h1>Mi cuenta</h1>
                 <p class="lead">Entrá a Hostino para consultar tus pedidos y gestionar tus servicios.</p>
                 <div class="actions">
                     <a class="button" href="{{ route('login') }}">Iniciar sesión</a>

@@ -20,6 +20,11 @@ Route::get('/carrito/hosting', [StorefrontController::class, 'plan'])->name('sto
 Route::post('/carrito/hosting', [StorefrontController::class, 'choosePlan'])->name('storefront.choose-plan');
 Route::get('/checkout', [StorefrontController::class, 'review'])->name('storefront.review');
 Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard/account/{section}', [DashboardController::class, 'account'])
+        ->whereIn('section', ['billing', 'invoices', 'profile', 'email', 'migration', 'dns', 'platform', 'nameservers'])
+        ->middleware('throttle:40,1,account-console')->name('dashboard.account');
+    Route::post('/dashboard/transfer-check', [DashboardController::class, 'transferCheck'])
+        ->middleware('throttle:5,1,transfer-check')->name('dashboard.transfer-check');
     Route::get('/dashboard/domains/{order}/{tab?}', [DomainPanelController::class, 'show'])
         ->whereUlid('order')->whereIn('tab', ['domain', 'products', 'access', 'dns'])->name('dashboard.domain');
     Route::post('/dashboard/domains/{order}/{tab}', [DomainPanelController::class, 'update'])

@@ -107,6 +107,37 @@ final class CloudflareDns
             && ($zone['account']['id'] ?? null) === $account && ($zone['status'] ?? null) === 'active');
     }
 
+    /** @return array<string, list<string>> */
+    public function publicRecords(string $domain): array
+    {
+        $records = [];
+        foreach (['NS' => 2, 'MX' => 15, 'A' => 1, 'AAAA' => 28] as $type => $number) {
+            try {
+                $response = Http::accept('application/dns-json')->timeout(3)->withoutRedirecting()
+                    ->get('https://cloudflare-dns.com/dns-query', ['name' => $domain, 'type' => $type]);
+            } catch (ConnectionException) {
+                throw new HttpException(503, 'No se pudo consultar el DNS público. Intentá más tarde.');
+            }
+            abort_if($response->json('Status') === 3, 404, 'No se encontró el dominio en el DNS público.');
+            abort_unless($response->successful() && $response->json('Status') === 0, 503, 'No se pudo consultar el DNS público.');
+            $records[$type] = collect($response->json('Answer', []))->whereStrict('type', $number)
+                ->filter(fn (array $entry): bool => strtolower(rtrim($entry['name'], '.')) === $domain)
+                ->pluck('data')->values()->all();
+        }
+
+        return $records;
+    }
+
+    public function platformZone(): array
+    {
+        $zones = $this->request('GET', '/zones', ['name' => 'hostino.co'])['result'];
+        $matches = collect($zones)->whereStrict('name', 'hostino.co');
+        abort_unless($matches->count() === 1, 403, 'No se pudo identificar la zona de Hostino.');
+        $zone = $matches->first();
+
+        return $this->zone($zone['id']);
+    }
+
     public function listZones(): array
     {
         return $this->request('GET', '/zones', ['per_page' => 5])['result'];

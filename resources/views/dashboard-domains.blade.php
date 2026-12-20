@@ -1,12 +1,10 @@
-@extends('layout')
+@extends('console-layout')
 
 @section('title', 'Dominios · Hostino')
 
 @section('content')
     <div class="dashboard">
-        @if ($site)
-            @include('dashboard-nav')
-        @endif
+
         <h1>Dominios</h1>
         @if (! $site && auth()->check())
             @include('domain-list')
@@ -14,6 +12,7 @@
                 <a class="button" href="{{ route('storefront.search') }}">Buscar dominio</a>
                 <a class="text-link" href="{{ route('dashboard') }}">Volver a mi cuenta</a>
             </div>
+            <a class="text-link" href="{{ route('dashboard.account','migration') }}">Migrar dominio</a>
         @elseif (! $site)
             <p>Entrá a tu cuenta para ver los dominios de tu sitio.</p>
             <a class="button" href="{{ route('dashboard') }}">Mi cuenta</a>
