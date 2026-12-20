@@ -8,6 +8,8 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -66,15 +68,26 @@ final class GoogleAuthController extends Controller
 
         $user = User::where('google_id', $id)->first();
         if ($user) {
-            return $accounts->signIn($request, $user);
+            return $accounts->signIn($request, $user, viaGoogle: true);
         }
 
         $email = Str::lower($email);
-        if (User::where('email', $email)->exists()) {
-            return redirect()->route('login')->withErrors(['email' => 'Ya tenés una cuenta con este correo. Ingresá con tu contraseña.']);
+
+        $user = User::where('email', $email)->first();
+        $hostedDomain = $profile->json('hd');
+        $authoritative = str_ends_with($email, '@gmail.com')
+            || (is_string($hostedDomain) && Str::lower($hostedDomain) === Str::afterLast($email, '@'));
+
+        if ($user && $user->google_id !== null) {
+            return $this->failed();
+        }
+
+        if ($user && $user->email_verified_at && $authoritative) {
+            return $this->link($request, $accounts, $user, $id);
         }
 
         $request->session()->put('google.pending', [
+            'user_id' => $user?->getKey(), 'can_reset' => $authoritative,
             'id' => $id, 'email' => $email, 'expires' => now()->addMinutes(10)->timestamp,
             'name' => Str::limit((string) $profile->json('name', Str::before($email, '@')), 100, ''),
         ]);
@@ -85,18 +98,18 @@ final class GoogleAuthController extends Controller
     public function confirm(Request $request): Response|RedirectResponse
     {
         $google = $request->session()->get('google.pending');
-        if (! $google || $google['expires'] < now()->timestamp) {
+        if (! $google || ! array_key_exists('user_id', $google) || $google['expires'] < now()->timestamp) {
             return $this->failed();
         }
 
-        return response()->view('account-access', ['registering' => true, 'google' => $google])->header('Cache-Control', 'no-store');
+        return response()->view('account-access', ['registering' => ! $google['user_id'], 'google' => $google])->header('Cache-Control', 'no-store');
     }
 
     public function register(Request $request, AccountController $accounts): RedirectResponse
     {
         $request->validate(['terms' => ['accepted']], ['terms.accepted' => 'Aceptá los términos para crear tu cuenta.']);
         $google = $request->session()->pull('google.pending');
-        if (! $google || $google['expires'] < now()->timestamp) {
+        if (! $google || ! array_key_exists('user_id', $google) || $google['user_id'] || $google['expires'] < now()->timestamp) {
             return $this->failed();
         }
 
@@ -109,7 +122,57 @@ final class GoogleAuthController extends Controller
             return $this->failed();
         }
 
-        return $accounts->signIn($request, $user);
+        return $accounts->signIn($request, $user, viaGoogle: true);
+    }
+
+    public function confirmLink(Request $request, AccountController $accounts): RedirectResponse
+    {
+        $google = $request->session()->get('google.pending');
+        if (! $google || ! array_key_exists('user_id', $google) || ! $google['user_id'] || $google['expires'] < now()->timestamp) {
+            return $this->failed();
+        }
+
+        $user = User::whereKey($google['user_id'])->where('email', $google['email'])->whereNull('google_id')->first();
+        if (! $user) {
+            return $this->failed();
+        }
+
+        if ($request->boolean('reset') && $google['can_reset']) {
+            $password = $accounts->validatedPassword($request);
+        } else {
+            $request->validate(['current_password' => ['required', 'string', 'max:72']]);
+            if (! Hash::check($request->input('current_password'), $user->password)) {
+                return redirect()->route('google.confirm')->withErrors(['current_password' => 'El correo o la contraseña no coinciden.']);
+            }
+        }
+
+        return $this->link($request, $accounts, $user, $google['id'], $password ?? null);
+    }
+
+    private function link(Request $request, AccountController $accounts, User $user, string $id, ?string $password = null): RedirectResponse
+    {
+        try {
+            $linked = DB::transaction(function () use ($user, $id, $password): bool {
+                $current = User::whereKey($user->getKey())->whereNull('google_id')->lockForUpdate()->first();
+                if (! $current || $current->email !== $user->email || $current->password !== $user->password) {
+                    return false;
+                }
+
+                $current->google_id = $id;
+                $current->email_verified_at ??= now();
+                if ($password !== null) {
+                    $current->replacePassword($password);
+                } else {
+                    $current->save();
+                }
+
+                return true;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $this->failed();
+        }
+
+        return $linked ? $accounts->signIn($request, $user->refresh(), viaGoogle: true) : $this->failed();
     }
 
     private function failed(): RedirectResponse

@@ -762,5 +762,20 @@
     "Ahora sos titular del dominio de prueba. El pedido y la facturación conservan su cuenta original.": "You now own the test domain. Orders and billing remain with the original account.",
     "Ya podés consultar el dominio compartido.": "You can now view the shared domain.",
     "Volvé a revisar el carrito para iniciar otra sesión.": "Review your cart to start another session.",
-    "Stripe no pudo iniciar el checkout. Volvé a intentarlo.": "Stripe could not start checkout. Try again."
+    "Stripe no pudo iniciar el checkout. Volvé a intentarlo.": "Stripe could not start checkout. Try again.",
+    "Nueva contraseña": "New password",
+    "Vinculá Google a tu cuenta de Hostino para entrar de las dos formas.": "Link Google to your Hostino account to use either sign-in method.",
+    "Contraseña actual": "Current password",
+    "Vincular y entrar": "Link and sign in",
+    "¿Olvidaste tu contraseña?": "Forgot your password?",
+    "Cambiar contraseña y vincular Google": "Change password and link Google",
+    "Acceso": "Sign-in",
+    "Google vinculado. También podés usar una contraseña.": "Google is linked. You can also use a password.",
+    "Para vincular Google, cerrá sesión y elegí Continuar con Google con este mismo correo.": "To link Google, sign out and select Continue with Google with this same email.",
+    "Contraseña guardada. Cerramos las demás sesiones.": "Password saved. All other sessions were signed out.",
+    "Establecer o cambiar contraseña": "Set or change password",
+    "Si no tenés contraseña o la olvidaste, volvé a entrar con Google y definila acá en los próximos 10 minutos.": "If you don’t have a password or forgot it, sign in again with Google and set one here within 10 minutes.",
+    "Guardar contraseña": "Save password",
+    "Las contraseñas no coinciden.": "The passwords do not match.",
+    "¿Olvidaste tu contraseña? Probá con Google usando el mismo correo.": "Forgot your password? Try Google with the same email address."
 }

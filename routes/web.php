@@ -32,6 +32,8 @@ Route::get('/carrito/hosting', [StorefrontController::class, 'plan'])->name('sto
 Route::post('/carrito/hosting', [StorefrontController::class, 'choosePlan'])->name('storefront.choose-plan');
 Route::get('/checkout', [StorefrontController::class, 'review'])->name('storefront.review');
 Route::middleware('auth')->group(function (): void {
+    Route::post('/dashboard/account/password', [AccountController::class, 'updatePassword'])
+        ->middleware('throttle:5,1,password')->name('account.password');
     Route::get('/dashboard/account/{section}', [DashboardController::class, 'account'])
         ->whereIn('section', ['billing', 'invoices', 'profile', 'email', 'migration', 'dns', 'platform', 'nameservers'])
         ->middleware('throttle:40,1,account-console')->name('dashboard.account');
@@ -74,6 +76,7 @@ Route::middleware('guest')->group(function (): void {
         Route::post('/', 'start')->name('google.start');
         Route::get('/callback', 'callback')->name('google.callback');
         Route::get('/confirm', 'confirm')->name('google.confirm');
+        Route::post('/link', 'confirmLink')->middleware('throttle:5,1,google-link')->name('google.link');
         Route::post('/confirm', 'register')->name('google.register');
     });
     Route::post('/checkout/cuenta', [StorefrontController::class, 'account'])->name('storefront.account');

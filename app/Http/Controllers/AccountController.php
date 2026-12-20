@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -34,11 +35,37 @@ final class AccountController extends Controller
             'email' => ['required', 'email:rfc', 'max:254'],
             'password' => ['required', 'string', 'max:72'],
         ]);
+        $request->session()->forget('google_recent_until');
         if (! Auth::attempt($credentials)) {
             throw ValidationException::withMessages(['email' => 'El correo o la contraseña no coinciden.']);
         }
 
         return $this->entered($request);
+    }
+
+    public function validatedPassword(Request $request): string
+    {
+        return $request->validate(['password' => ['required', 'string', 'min:8', 'max:72', 'confirmed']], [
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
+        ])['password'];
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user->google_id || $request->session()->get('google_recent_until', 0) < now()->timestamp) {
+            $request->validate(['current_password' => ['required', 'string', 'current_password']], [
+                'current_password.current_password' => 'El correo o la contraseña no coinciden.',
+            ]);
+        }
+
+        $password = $this->validatedPassword($request);
+        DB::transaction(fn () => $user->replacePassword($password));
+        $request->session()->forget('google_recent_until');
+        $request->session()->regenerate(true);
+
+        return redirect()->route('dashboard.account', 'profile')->with('password_saved', true);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -50,9 +77,12 @@ final class AccountController extends Controller
         return redirect()->route('home');
     }
 
-    public function signIn(Request $request, User $user): RedirectResponse
+    public function signIn(Request $request, User $user, bool $viaGoogle = false): RedirectResponse
     {
         Auth::login($user);
+        if ($viaGoogle) {
+            $request->session()->put('google_recent_until', now()->addMinutes(10)->timestamp);
+        }
 
         return $this->entered($request);
     }

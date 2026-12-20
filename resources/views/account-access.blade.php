@@ -10,7 +10,26 @@
         @if ($errors->any())
             <ul role="alert">@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
         @endif
-        @isset($google)
+        @if (isset($google['user_id']))
+            <p>{{ __('Vinculá Google a tu cuenta de Hostino para entrar de las dos formas.') }} <strong>{{ $google['email'] }}</strong></p>
+            <form class="trust-form" method="POST" action="{{ route('google.link') }}">
+                @csrf
+                <label>{{ __('Contraseña actual') }}<input type="password" name="current_password" autocomplete="current-password" required maxlength="72"></label>
+                <button class="button">{{ __('Vincular y entrar') }}</button>
+            </form>
+            @if ($google['can_reset'])
+                <details @if(old('reset')) open @endif>
+                    <summary>{{ __('¿Olvidaste tu contraseña?') }}</summary>
+                    <form class="trust-form" method="POST" action="{{ route('google.link') }}">
+                        @csrf
+                        <input type="hidden" name="reset" value="1">
+                        @include('password-fields')
+                        <button class="button">{{ __('Cambiar contraseña y vincular Google') }}</button>
+                    </form>
+                </details>
+            @endif
+            <p class="account-switch"><a href="{{ route('login') }}">{{ __('Usar otra cuenta') }}</a></p>
+        @elseif (isset($google))
             <form class="trust-form" method="POST" action="{{ route('google.register') }}">
                 @csrf
                 <p>{{ __('Vas a crear tu cuenta con') }} <strong>{{ $google['email'] }}</strong>.</p>
@@ -34,6 +53,9 @@
                         @unless ($googleEnabled)<small>{{ __('Próximamente') }}</small>@endunless
                     </button>
                 </form>
+                @unless ($registering)
+                    <small>{{ __('¿Olvidaste tu contraseña? Probá con Google usando el mismo correo.') }}</small>
+                @endunless
                 <div class="account-divider">{{ __('o usá tu correo') }}</div>
             @endif
             <form class="trust-form" method="POST" action="{{ route($registering ? 'register.submit' : 'login.submit') }}">
@@ -50,6 +72,6 @@
                 <button class="button" type="submit">{{ $registering ? __('Crear cuenta') : __('Entrar') }}</button>
             </form>
             <p class="account-switch"><a href="{{ route($registering ? 'login' : 'register') }}">{{ $registering ? __('Ya tengo una cuenta') : __('Crear una cuenta en Hostino') }}</a></p>
-        @endisset
+        @endif
     </div>
 @endsection

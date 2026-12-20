@@ -18,6 +18,30 @@
                     </div>
                 </div>
             </section>
+            <section class="dm-section">
+                <h2>{{ __('Acceso') }}</h2>
+                <p>{{ auth()->user()->google_id ? __('Google vinculado. También podés usar una contraseña.') : __('Para vincular Google, cerrá sesión y elegí Continuar con Google con este mismo correo.') }}</p>
+                @if (session('password_saved'))
+                    <p role="status">{{ __('Contraseña guardada. Cerramos las demás sesiones.') }}</p>
+                @endif
+                <details @if($errors->any()) open @endif>
+                    <summary>{{ __('Establecer o cambiar contraseña') }}</summary>
+                    @if ($errors->any())
+                        <p role="alert">{{ __($errors->first()) }}</p>
+                    @endif
+                    <form class="trust-form" method="POST" action="{{ route('account.password') }}">
+                        @csrf
+                        @if (! auth()->user()->google_id || session('google_recent_until', 0) < now()->timestamp)
+                            @if (auth()->user()->google_id)
+                                <p>{{ __('Si no tenés contraseña o la olvidaste, volvé a entrar con Google y definila acá en los próximos 10 minutos.') }}</p>
+                            @endif
+                            <label>{{ __('Contraseña actual') }}<input type="password" name="current_password" autocomplete="current-password" required maxlength="72"></label>
+                        @endif
+                        @include('password-fields')
+                        <button class="button">{{ __('Guardar contraseña') }}</button>
+                    </form>
+                </details>
+            </section>
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="dns-secondary">{{ __('Cerrar sesión') }}</button></form>
             @break
         @case('billing')
