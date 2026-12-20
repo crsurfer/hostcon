@@ -6,15 +6,12 @@
     <div class="dashboard">
 
         <h1>{{ __('Dominios') }}</h1>
-        @if (! $site && auth()->check())
+        @if (! $site)
             @include('domain-list')
             <div class="actions">
                 <a class="button" href="{{ route('storefront.search') }}">{{ __('Buscar dominio') }}</a>
                 <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
             </div>
-        @elseif (! $site)
-            <p>{{ __('Entrá a tu cuenta para ver los dominios de tu sitio.') }}</p>
-            <a class="button" href="{{ route('dashboard') }}">{{ __('Mi cuenta') }}</a>
         @else
             <div class="dashboard-panel">
                 <h2>{{ __('Dirección incluida') }}</h2>

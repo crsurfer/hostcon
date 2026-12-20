@@ -13,6 +13,36 @@ final class AccountConsoleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dashboard_requires_login_even_with_a_hosting_session(): void
+    {
+        $this->withSession(['hosting.site_id' => 'old-session']);
+        foreach (app('router')->getRoutes() as $route) {
+            if (str_starts_with($route->uri(), 'dashboard')) {
+                $this->assertContains('auth', $route->gatherMiddleware(), $route->uri());
+            }
+        }
+
+        foreach (['/dashboard', '/dashboard/domains', '/dashboard/hosting', '/dashboard/domains/dns',
+            '/dashboard/domains/dns/export', '/dashboard/domains/dns/settings', '/dashboard/account/billing'] as $path) {
+            $this->get($path)->assertRedirect(route('login'))->assertDontSee('id="rail"', false);
+        }
+        $this->getJson('/dashboard')->assertUnauthorized();
+        $this->postJson('/dashboard/hosting/checkout')->assertUnauthorized();
+        $this->deleteJson('/dashboard/domains/dns/'.str_repeat('a', 32))->assertUnauthorized();
+        $this->get(route('login'))->assertOk()->assertDontSee('id="rail"', false);
+    }
+
+    public function test_login_returns_to_the_requested_panel_and_logout_revokes_access(): void
+    {
+        $user = User::factory()->create();
+        $this->get('/dashboard/domains')->assertRedirect(route('login'));
+        $this->post(route('login.submit'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard.domains'));
+        $this->get('/dashboard/domains')->assertOk()->assertSee('id="rail"', false);
+        $this->post(route('logout'))->assertRedirect(route('home'));
+        $this->get('/dashboard/domains')->assertRedirect(route('login'));
+    }
+
     public function test_account_navigation_and_billing_are_private(): void
     {
         $user = User::factory()->create();

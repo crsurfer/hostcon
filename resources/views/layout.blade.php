@@ -46,7 +46,7 @@
             @endif
             <div class="header-account">
                 @include('language-menu')
-                <a class="button button-nav" href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
+                <a class="button button-nav" href="{{ route(auth()->check() ? 'dashboard' : 'login') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
             </div>
         </div>
     </header>
@@ -71,7 +71,7 @@
                 <h2 id="footer-hosting">Hosting</h2>
                 <a href="{{ route('hosting.plans') }}">{{ __('Hosting web') }}</a>
                 <a href="{{ route('hosting.plans') }}#planes">{{ __('Planes y renovaciones') }}</a>
-                <a href="{{ route('dashboard') }}">{{ __('Gestionar mi hosting') }}</a>
+                <a href="{{ route(auth()->check() ? 'dashboard' : 'login') }}">{{ __('Gestionar mi hosting') }}</a>
             </nav>
             <nav aria-labelledby="footer-domains">
                 <h2 id="footer-domains">{{ __('Dominios') }}</h2>
@@ -89,7 +89,7 @@
                 <h2 id="footer-account">Hostino</h2>
                 <a href="{{ route('epic') }}">{{ __('Colaboraciones') }}</a>
                 <a href="{{ route('help') }}#publicacion">{{ __('Cómo publicar') }}</a>
-                <a href="{{ route('dashboard') }}">{{ __('Entrar a mi cuenta') }}</a>
+                <a href="{{ route(auth()->check() ? 'dashboard' : 'login') }}">{{ __('Entrar a mi cuenta') }}</a>
             </nav>
         </div>
         <div class="shell footer-bottom">

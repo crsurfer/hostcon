@@ -47,7 +47,7 @@ final class EndpointHealth
         }
 
         $targets = ['/' => 200, '/up' => 200, '/hosting' => 200, '/dominios' => 200, '/dominios/buscar' => 200,
-            '/dashboard' => 200, '/login' => 200, '/register' => 200, '/ayuda' => 200, '/privacy' => 200, '/security' => 200,
+            '/dashboard' => 302, '/login' => 200, '/register' => 200, '/ayuda' => 200, '/privacy' => 200, '/security' => 200,
             '/terms' => 200, '/trademark' => 200, '/privacy/choices' => 200, '/admin' => 302];
         $base = rtrim((string) config('app.url'), '/');
         $pages = [];

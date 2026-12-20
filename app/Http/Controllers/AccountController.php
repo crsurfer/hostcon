@@ -62,6 +62,12 @@ final class AccountController extends Controller
         $request->session()->regenerate();
         $request->session()->forget(['hosting.site_id', 'google']);
 
+        $destination = $request->session()->pull('url.intended');
+        if (is_string($destination) && (str_starts_with($destination, url('/acceso').'/')
+            || str_starts_with($destination, route('dashboard').'/'))) {
+            return redirect()->to($destination);
+        }
+
         return redirect()->route($request->session()->has('storefront.cart') ? 'storefront.review' : 'dashboard');
     }
 }

@@ -133,7 +133,7 @@
             <div class="shell closing-topics" aria-label="{{ __('Opciones de Hostino') }}">
                 <a href="{{ route('hosting.plans') }}">@include('nav-icon', ['icon' => 'server']) {{ __('Hosting administrado') }}</a>
                 <a href="{{ route('domains') }}">@include('nav-icon', ['icon' => 'globe']) {{ __('Direcciones y dominios') }}</a>
-                <a href="{{ route('dashboard') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
+                <a href="{{ route(auth()->check() ? 'dashboard' : 'login') }}">@include('nav-icon', ['icon' => 'account']) {{ __('Mi cuenta') }}</a>
             </div>
         </div>
     </section>

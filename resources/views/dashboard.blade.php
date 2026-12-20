@@ -20,29 +20,20 @@
                 </div>
             </div>
         @else
-            @auth
-                <section class="welcome">
-                    <h1>{{ __('Mi cuenta') }}</h1>
-                    <div class="shortcuts">
-                        @foreach (['domains'=>['globe',__('Dominios'),$domains->count() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->count() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orderCount]] as $key=>[$icon,$label,$count])
-                            <a href="{{ $key === 'domains' ? route('dashboard.domains') : route('dashboard.account',$key) }}">@include('nav-icon',['icon'=>$icon]) {{ $label }} <b>{{ $count }}</b> ›</a>
-                        @endforeach
-                    </div>
-                </section>
-                <h2 class="dm-title">{{ __('Mis dominios') }}</h2>
-                @include('domain-list')
-                <div class="actions">
-                    <a class="button" href="{{ route('storefront.search') }}">{{ __('Buscar un dominio') }}</a>
-                    <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
-                </div>
-            @else
+            <section class="welcome">
                 <h1>{{ __('Mi cuenta') }}</h1>
-                <p class="lead">{{ __('Entrá a Hostino para consultar tus pedidos y gestionar tus servicios.') }}</p>
-                <div class="actions">
-                    <a class="button" href="{{ route('login') }}">{{ __('Iniciar sesión') }}</a>
-                    <a class="text-link" href="{{ route('register') }}">{{ __('Crear cuenta') }}</a>
+                <div class="shortcuts">
+                    @foreach (['domains'=>['globe',__('Dominios'),$domains->count() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->count() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orderCount]] as $key=>[$icon,$label,$count])
+                        <a href="{{ $key === 'domains' ? route('dashboard.domains') : route('dashboard.account',$key) }}">@include('nav-icon',['icon'=>$icon]) {{ $label }} <b>{{ $count }}</b> ›</a>
+                    @endforeach
                 </div>
-            @endauth
+            </section>
+            <h2 class="dm-title">{{ __('Mis dominios') }}</h2>
+            @include('domain-list')
+            <div class="actions">
+                <a class="button" href="{{ route('storefront.search') }}">{{ __('Buscar un dominio') }}</a>
+                <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
+            </div>
         @endif
     </div>
 @endsection

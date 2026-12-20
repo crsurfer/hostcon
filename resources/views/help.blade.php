@@ -26,7 +26,7 @@
         </details>
         <details>
             <summary>{{ __('¿Qué hago si el enlace de activación venció?') }}</summary>
-            <p>{{ __('Entrá a') }} <a href="{{ route('dashboard') }}">{{ __('Mi cuenta') }}</a> {{ __('para ver tus pedidos o iniciar una nueva búsqueda.') }}</p>
+            <p>{{ __('Entrá a') }} <a href="{{ route(auth()->check() ? 'dashboard' : 'login') }}">{{ __('Mi cuenta') }}</a> {{ __('para ver tus pedidos o iniciar una nueva búsqueda.') }}</p>
         </details>
     </section>
 

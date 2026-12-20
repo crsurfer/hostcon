@@ -42,6 +42,27 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/dashboard/domains/{order}/{tab}', [DomainPanelController::class, 'update'])
         ->whereUlid('order')->whereIn('tab', ['domain', 'products', 'access', 'dns'])
         ->middleware('throttle:40,1,domain-panel')->name('dashboard.domain.update');
+    Route::get('/acceso/{ticket}', [HostingController::class, 'open'])->where('ticket', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('hosting.open');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard/hosting', [HostingController::class, 'show'])->name('hosting.show');
+    Route::redirect('/activacion', '/dashboard/hosting');
+    Route::post('/dashboard/hosting/checkout', [HostingController::class, 'checkout'])->middleware('throttle:10,1')->name('hosting.checkout');
+    Route::post('/dashboard/billing/portal', [HostingController::class, 'manage'])->middleware('throttle:10,1')->name('hosting.manage');
+    Route::post('/activacion', [HostingController::class, 'checkout'])->middleware('throttle:10,1');
+    Route::post('/gestionar', [HostingController::class, 'manage'])->middleware('throttle:10,1');
+    Route::get('/dashboard/domains', [DashboardController::class, 'domains'])->name('dashboard.domains');
+    Route::prefix('/dashboard/domains/dns')->name('dashboard.dns.')->middleware('throttle:30,1,dns-console')->group(function (): void {
+        Route::get('/', [DnsController::class, 'index'])->name('index');
+        Route::post('/', [DnsController::class, 'store'])->name('store');
+        Route::post('/connect', [DnsController::class, 'connectSite'])->name('connect');
+        Route::get('/settings', [DnsController::class, 'settings'])->name('settings');
+        Route::get('/analytics', [DnsController::class, 'analytics'])->name('analytics');
+        Route::post('/settings', [DnsController::class, 'saveSettings'])->name('settings.update');
+        Route::get('/export', [DnsController::class, 'export'])->name('export');
+        Route::post('/import', [DnsController::class, 'import'])->middleware('throttle:3,1,dns-import')->name('import');
+        Route::patch('/{record}', [DnsController::class, 'update'])->where('record', '[a-f0-9]{32}')->name('update');
+        Route::delete('/{record}', [DnsController::class, 'destroy'])->where('record', '[a-f0-9]{32}')->name('destroy');
+    });
     Route::get('/admin', [AdminHealthController::class, 'index'])->name('admin.health');
     Route::post('/admin/health', [AdminHealthController::class, 'refresh'])->middleware('throttle:3,1,admin-health')->name('admin.health.refresh');
     Route::post('/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:8,1')->name('storefront.checkout');
@@ -70,24 +91,3 @@ Route::view('/trademark', 'trademark')->name('trademark');
 Route::view('/privacy/choices', 'privacy-choices')->name('privacy.choices');
 Route::post('/privacy', [TrustRequestController::class, 'privacy'])->middleware('throttle:5,10')->name('privacy.submit');
 Route::post('/security', [TrustRequestController::class, 'security'])->middleware('throttle:5,10')->name('security.submit');
-Route::get('/acceso/{ticket}', [HostingController::class, 'open'])->where('ticket', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('hosting.open');
-Route::get('/dashboard', DashboardController::class)->name('dashboard');
-Route::get('/dashboard/hosting', [HostingController::class, 'show'])->name('hosting.show');
-Route::redirect('/activacion', '/dashboard/hosting');
-Route::post('/dashboard/hosting/checkout', [HostingController::class, 'checkout'])->middleware('throttle:10,1')->name('hosting.checkout');
-Route::post('/dashboard/billing/portal', [HostingController::class, 'manage'])->middleware('throttle:10,1')->name('hosting.manage');
-Route::post('/activacion', [HostingController::class, 'checkout'])->middleware('throttle:10,1');
-Route::post('/gestionar', [HostingController::class, 'manage'])->middleware('throttle:10,1');
-Route::get('/dashboard/domains', [DashboardController::class, 'domains'])->name('dashboard.domains');
-Route::prefix('/dashboard/domains/dns')->name('dashboard.dns.')->middleware('throttle:30,1,dns-console')->group(function (): void {
-    Route::get('/', [DnsController::class, 'index'])->name('index');
-    Route::post('/', [DnsController::class, 'store'])->name('store');
-    Route::post('/connect', [DnsController::class, 'connectSite'])->name('connect');
-    Route::get('/settings', [DnsController::class, 'settings'])->name('settings');
-    Route::get('/analytics', [DnsController::class, 'analytics'])->name('analytics');
-    Route::post('/settings', [DnsController::class, 'saveSettings'])->name('settings.update');
-    Route::get('/export', [DnsController::class, 'export'])->name('export');
-    Route::post('/import', [DnsController::class, 'import'])->middleware('throttle:3,1,dns-import')->name('import');
-    Route::patch('/{record}', [DnsController::class, 'update'])->where('record', '[a-f0-9]{32}')->name('update');
-    Route::delete('/{record}', [DnsController::class, 'destroy'])->where('record', '[a-f0-9]{32}')->name('destroy');
-});

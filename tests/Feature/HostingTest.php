@@ -37,7 +37,7 @@ final class HostingTest extends TestCase
     public function test_catalog_links_to_hosting_domains_and_help(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee(route('dashboard'))
+            ->assertSee(route('login'))->assertDontSee(route('dashboard'))
             ->assertSee(route('hosting.plans'))
             ->assertSee(route('domains'))
             ->assertSee(route('help'));
@@ -72,10 +72,14 @@ final class HostingTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('hostino')->assertSee('US$9.99')->assertSee('US$74.99');
         $this->get('/epic')->assertOk()->assertSee('Alianza con EpicStudio')->assertSee(config('hostcon.mysite_url'));
-        $this->get('/dashboard')->assertOk()->assertSee('Mi cuenta')->assertSee(route('login'));
-        $this->get('/activacion')->assertRedirect('/dashboard/hosting');
+        $this->get('/dashboard')->assertRedirect(route('login'));
+        $this->get('/activacion')->assertRedirect(route('login'));
         $this->postJson('/api/mysite/handoffs', [])->assertForbidden();
         $ticket = $this->issueTicket($siteId);
+        $this->get('/acceso/'.$ticket)->assertRedirect(route('login'))->assertSessionMissing('hosting.site_id');
+        $user = User::factory()->create(['email' => 'aurora@example.test']);
+        $this->post(route('login.submit'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/acceso/'.$ticket);
         $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
         $this->get('/acceso/'.$ticket)->assertNotFound();
         $this->get('/dashboard')->assertOk()->assertSee('Estudio Aurora');
@@ -95,6 +99,7 @@ final class HostingTest extends TestCase
     {
         config(['hostcon.simulate' => true]);
         Http::fake([config('hostcon.mysite_url').'/api/hostcon/status' => Http::response(null, 204)]);
+        $this->actingAs(User::factory()->create());
         $first = (string) Str::ulid();
         $second = (string) Str::ulid();
 
@@ -172,7 +177,7 @@ final class HostingTest extends TestCase
             $provider.'*' => Http::response(['success' => true, 'result' => ['id' => $record]]),
         ]);
 
-        $this->get($endpoint)->assertNotFound();
+        $this->actingAs(User::factory()->create())->get($endpoint)->assertNotFound();
         $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
         $this->get($endpoint)->assertForbidden();
         Http::assertNothingSent();
@@ -328,7 +333,7 @@ final class HostingTest extends TestCase
             $endpoint.'/dns_records/import' => Http::response(['success' => true, 'result' => ['recs_added' => 1, 'total_records_parsed' => 1]]),
         ]);
 
-        $this->get(route('dashboard.dns.index', $params))->assertNotFound();
+        $this->get(route('dashboard.dns.index', $params))->assertRedirect(route('login'));
         $this->actingAs($other)->get(route('dashboard.dns.settings', $params))->assertNotFound();
         Http::assertNothingSent();
 
@@ -364,7 +369,7 @@ final class HostingTest extends TestCase
             'hostcon.registrar_sandbox_token' => null]);
         Http::preventStrayRequests();
         $base = rtrim((string) config('app.url'), '/');
-        Http::fake([$base.'/admin' => Http::response('', 302), $base.'/*' => Http::response('public read', 200)]);
+        Http::fake([$base.'/dashboard' => Http::response('', 302), $base.'/admin' => Http::response('', 302), $base.'/*' => Http::response('public read', 200)]);
         $this->get('/admin')->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
         $this->actingAs($admin)->post('/admin/health')->assertRedirect(route('admin.health'));
