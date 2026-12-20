@@ -1,4 +1,10 @@
 (() => {
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.language-menu')) document.querySelector('.language-menu')?.removeAttribute('open');
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') document.querySelector('.language-menu')?.removeAttribute('open');
+    });
     const root = document.documentElement;
     const storageKey = 'hostino-theme';
     let choice = 'system';

@@ -47,6 +47,8 @@ final class AccountConsoleTest extends TestCase
         ]);
         $this->actingAs(User::factory()->create())->get('/dashboard/account/platform')->assertForbidden();
         $this->get('/dashboard/account/nameservers')->assertForbidden();
+        $this->get('/dashboard/domains')->assertDontSee('Plataforma · Solo lectura');
+        $this->actingAs($admin)->get('/dashboard/domains')->assertOk()->assertSee('Plataforma · Solo lectura')->assertSee('hostino.co');
         Http::assertNothingSent();
         $this->actingAs($admin)->get('/dashboard/account/platform')->assertOk()->assertSee('192.0.2.1')->assertDontSee('Agregar registro');
         $this->get('/dashboard/account/nameservers')->assertOk()->assertSee('b.ns.example')->assertSee('active');

@@ -5,8 +5,8 @@
 @section('content')
     <div>
         <div class="dns-body">
-            @if (session('dns_status'))<p class="dns-notice" role="status">{{ session('dns_status') }}</p>@endif
-            @foreach ($errors->all() as $error)<p class="dns-notice" role="alert">{{ $error }}</p>@endforeach
+            @if (session('dns_status'))<p class="dns-notice" role="status">{{ __(session('dns_status')) }}</p>@endif
+            @foreach ($errors->all() as $error)<p class="dns-notice" role="alert">{{ __($error) }}</p>@endforeach
             @yield('dns-content')
         </div>
     </div>

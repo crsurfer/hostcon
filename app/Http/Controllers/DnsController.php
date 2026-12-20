@@ -142,7 +142,7 @@ final class DnsController extends Controller
         return $this->attempt($site, 'dashboard.dns.index', function () use ($request, $site, $file): string {
             $result = $this->dns->import($site->cloudflare_zone_id, $file, $request->boolean('proxied'));
 
-            return sprintf('Registros importados: %d de %d detectados.', $result['recs_added'] ?? 0, $result['total_records_parsed'] ?? 0);
+            return sprintf(__('Registros importados: %d de %d detectados.'), $result['recs_added'] ?? 0, $result['total_records_parsed'] ?? 0);
         });
     }
 

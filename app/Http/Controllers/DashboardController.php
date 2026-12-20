@@ -89,7 +89,7 @@ class DashboardController extends Controller
             $message = $error->getMessage();
         }
 
-        return to_route('dashboard.account', 'migration')->with('transfer_status', $zone->managed_domain.' · '.$message);
+        return to_route('dashboard.account', 'migration')->with('transfer_status', $zone->managed_domain.' · '.__($message));
     }
 
     private function page(Request $request, string $view, array $data = []): Response
@@ -110,6 +110,6 @@ class DashboardController extends Controller
             ? ManagedDnsZone::query()->where('user_id', $request->user()->getKey())->orderBy('managed_domain')->get()
             : collect();
 
-        return response()->view($view, $data + ['site' => $site, 'orders' => $orders, 'zones' => $zones, 'domains' => $domains])->header('Cache-Control', 'no-store');
+        return response()->view($view, $data + ['showPlatform' => $userId !== null && (string) $userId === (string) config('hostcon.admin_user_id'), 'site' => $site, 'orders' => $orders, 'zones' => $zones, 'domains' => $domains])->header('Cache-Control', 'no-store');
     }
 }

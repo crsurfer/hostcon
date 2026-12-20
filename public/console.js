@@ -53,9 +53,9 @@ if (filter) filterRows();
 document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
     try {
         await navigator.clipboard.writeText(button.dataset.copy);
-        button.textContent = 'Copiado';
+        button.textContent = document.documentElement.lang === 'en' ? 'Copied' : 'Copiado';
     } catch {
-        button.textContent = 'Copiá el valor manualmente';
+        button.textContent = document.documentElement.lang === 'en' ? 'Copy the value manually' : 'Copiá el valor manualmente';
     }
 }));
 

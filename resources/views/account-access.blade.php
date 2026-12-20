@@ -1,23 +1,23 @@
 @extends('layout')
 
-@section('title', $registering ? 'Crear cuenta · Hostino' : 'Iniciar sesión · Hostino')
+@section('title', $registering ? __('Crear cuenta · Hostino') : __('Iniciar sesión · Hostino'))
 
 @section('main-class', 'shell account-page')
 
 @section('content')
     <div class="storefront storefront-account">
-        <h1>{{ $registering ? 'Creá tu cuenta' : 'Iniciá sesión' }}</h1>
+        <h1>{{ $registering ? __('Creá tu cuenta') : __('Iniciá sesión') }}</h1>
         @if ($errors->any())
-            <ul role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <ul role="alert">@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
         @endif
         @isset($google)
             <form class="trust-form" method="POST" action="{{ route('google.register') }}">
                 @csrf
-                <p>Vas a crear tu cuenta con <strong>{{ $google['email'] }}</strong>.</p>
+                <p>{{ __('Vas a crear tu cuenta con') }} <strong>{{ $google['email'] }}</strong>.</p>
                 @include('checkout-consent')
-                <button class="button" type="submit">Crear cuenta con Google</button>
+                <button class="button" type="submit">{{ __('Crear cuenta con Google') }}</button>
             </form>
-            <p class="account-switch"><a href="{{ route('login') }}">Usar otra cuenta</a></p>
+            <p class="account-switch"><a href="{{ route('login') }}">{{ __('Usar otra cuenta') }}</a></p>
         @else
             @php($googleEnabled = filled(config('services.google.client_id')) && filled(config('services.google.client_secret')))
             @if ($googleEnabled || app()->isLocal())
@@ -30,26 +30,26 @@
                             <path fill="#FBBC05" d="M5.84 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.17a11 11 0 0 0 0 9.86Z"/>
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.83 6.07l3.67 2.84C6.71 7.31 9.14 5.38 12 5.38Z"/>
                         </svg>
-                        Continuar con Google
-                        @unless ($googleEnabled)<small>Próximamente</small>@endunless
+                        {{ __('Continuar con Google') }}
+                        @unless ($googleEnabled)<small>{{ __('Próximamente') }}</small>@endunless
                     </button>
                 </form>
-                <div class="account-divider">o usá tu correo</div>
+                <div class="account-divider">{{ __('o usá tu correo') }}</div>
             @endif
             <form class="trust-form" method="POST" action="{{ route($registering ? 'register.submit' : 'login.submit') }}">
                 @csrf
                 @if ($registering)
-                    <label>Nombre<input name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="100"></label>
+                    <label>{{ __('Nombre') }}<input name="name" value="{{ old('name') }}" autocomplete="name" required maxlength="100"></label>
                 @endif
-                <label>Correo<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required maxlength="254"></label>
-                <label>Contraseña{{ $registering ? ' (mínimo 8 caracteres)' : '' }}<input type="password" name="password" autocomplete="{{ $registering ? 'new-password' : 'current-password' }}" required maxlength="72" @if($registering) minlength="8" @endif></label>
+                <label>{{ __('Correo') }}<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required maxlength="254"></label>
+                <label>{{ __('Contraseña') }}{{ $registering ? __(' (mínimo 8 caracteres)') : '' }}<input type="password" name="password" autocomplete="{{ $registering ? 'new-password' : 'current-password' }}" required maxlength="72" @if($registering) minlength="8" @endif></label>
                 @if ($registering)
-                    <label>Confirmá tu contraseña<input type="password" name="password_confirmation" autocomplete="new-password" required minlength="8" maxlength="72"></label>
+                    <label>{{ __('Confirmá tu contraseña') }}<input type="password" name="password_confirmation" autocomplete="new-password" required minlength="8" maxlength="72"></label>
                     @include('checkout-consent')
                 @endif
-                <button class="button" type="submit">{{ $registering ? 'Crear cuenta' : 'Entrar' }}</button>
+                <button class="button" type="submit">{{ $registering ? __('Crear cuenta') : __('Entrar') }}</button>
             </form>
-            <p class="account-switch"><a href="{{ route($registering ? 'login' : 'register') }}">{{ $registering ? 'Ya tengo una cuenta' : 'Crear una cuenta en Hostino' }}</a></p>
+            <p class="account-switch"><a href="{{ route($registering ? 'login' : 'register') }}">{{ $registering ? __('Ya tengo una cuenta') : __('Crear una cuenta en Hostino') }}</a></p>
         @endisset
     </div>
 @endsection

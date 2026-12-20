@@ -32,7 +32,7 @@
                 <g class="dns-name">
                     <rect x="6" y="7" width="161" height="61" rx="9" fill="var(--accent)"/>
                     <rect width="161" height="61" rx="9"/>
-                    <text x="15" y="39" font-size="24" stroke="none" fill="currentColor">ejemplo.com</text>
+                    <text x="15" y="39" font-size="24" stroke="none" fill="currentColor">{{ __('ejemplo.com') }}</text>
                     <path class="dns-cursor" d="M147 17v27" stroke="var(--accent)" stroke-width="3"/>
                 </g>
             </g>

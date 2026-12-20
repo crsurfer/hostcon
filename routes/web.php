@@ -9,7 +9,19 @@ use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HostingController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\TrustRequestController;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/language', function (Request $request): RedirectResponse {
+    $choice = $request->validate(['language' => 'required|in:auto,en,es'])['language'];
+    $path = $request->string('path')->toString();
+    abort_unless(preg_match('~^/(?!/)[^\\\\\r\n]*$~D', $path) === 1, 400);
+    $response = redirect()->to($path);
+
+    return $choice === 'auto' ? $response->withoutCookie('hostino_language')
+        : $response->withCookie(cookie('hostino_language', $choice, 525600));
+})->name('language');
 
 Route::view('/', 'home')->name('home');
 Route::view('/hosting', 'hosting-plans')->name('hosting.plans');

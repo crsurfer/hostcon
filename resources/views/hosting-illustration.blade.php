@@ -1,4 +1,4 @@
-<figure class="hosting-art" aria-label="De tu idea a internet. Hostino conecta tu nombre con tu sitio en línea.">
+<figure class="hosting-art" aria-label="{{ __('De tu idea a internet. Hostino conecta tu nombre con tu sitio en línea.') }}">
     <svg viewBox="0 0 580 420" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <defs>
             <pattern id="rack-dots" width="16" height="16" patternUnits="userSpaceOnUse">
@@ -62,9 +62,9 @@
             </g>
         </g>
         <g fill="currentColor" stroke="none" font-size="16" text-anchor="middle">
-            <text x="75" y="358">Tu nombre</text>
+            <text x="75" y="358">{{ __('Tu nombre') }}</text>
             <text x="290" y="384" font-weight="700">Hostino</text>
-            <text x="505" y="358">Tu sitio en línea</text>
+            <text x="505" y="358">{{ __('Tu sitio en línea') }}</text>
         </g>
     </svg>
 </figure>

@@ -1,25 +1,25 @@
 @extends('console-layout')
 
-@section('title', $order->domain.' · Dominios · Hostino')
+@section('title', $order->domain.__(' · Dominios · Hostino'))
 @section('main-class', 'domain-workspace')
 
 @section('content')
     @php
-        $tabs = ['domain' => ['globe','Dominio'], 'products' => ['grid','Productos'], 'access' => ['account','Accesos y transferencias'], 'dns' => ['server','DNS avanzado']];
+        $tabs = ['domain' => ['globe',__('Dominio')], 'products' => ['grid',__('Productos')], 'access' => ['account',__('Accesos y transferencias')], 'dns' => ['server',__('DNS avanzado')]];
         $endpoint = route('dashboard.domain.update', [$order, $tab]);
         $owner = $role === 'owner';
         $buyer = (int) $order->user_id === (int) auth()->id();
     @endphp
     <header class="dm-heading">
         <h1>{{ $order->domain }}</h1>
-        <span class="dm-badge">Prueba</span>
+        <span class="dm-badge">{{ __('Prueba') }}</span>
     </header>
 
     @if (session('domain_status'))
-        <p class="dns-notice" role="status">{{ session('domain_status') }}</p>
+        <p class="dns-notice" role="status">{{ __(session('domain_status')) }}</p>
     @endif
     @if ($errors->any())
-        <p class="dns-notice" role="alert">{{ $errors->first() }}</p>
+        <p class="dns-notice" role="alert">{{ __($errors->first()) }}</p>
     @endif
     @switch($tab)
         @case('domain') @include('domain-overview') @break
