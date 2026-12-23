@@ -36,9 +36,22 @@ final class CloudflareRegistrar
 
     public function register(string $domain, bool $live = false): array
     {
-        return $this->request('POST', 'registrations', [
-            'domain_name' => $domain, 'years' => 1, 'auto_renew' => false,
-        ], $live);
+        $payload = ['domain_name' => $domain, 'years' => 1, 'auto_renew' => false];
+        if (! $live) {
+            $payload['contacts']['registrant'] = [
+                'email' => 'hostino-qa@example.com',
+                'phone' => '+1.2025550142',
+                'postal_info' => [
+                    'name' => 'Hostino Test',
+                    'address' => [
+                        'street' => '123 Example Street', 'city' => 'Austin', 'state' => 'TX',
+                        'postal_code' => '78701', 'country_code' => 'US',
+                    ],
+                ],
+            ];
+        }
+
+        return $this->request('POST', 'registrations', $payload, $live);
     }
 
     public function registration(string $domain, bool $live = false): array

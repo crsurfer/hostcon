@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ManagedDnsZone;
 use App\Models\StorefrontOrder;
 use App\Models\User;
+use App\Services\CloudflareRegistrar;
 use App\Services\StorefrontCheckout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -69,6 +70,15 @@ final class DomainPanelTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer separate-token'));
     }
 
+    public function test_live_requests_never_use_the_sandbox_contact(): void
+    {
+        $api = str_replace('registrar-sandbox', 'registrar', $this->configure());
+        Http::fake(["$api/registrations" => Http::response($this->registrationResult())]);
+        app(CloudflareRegistrar::class)->register('demo-hostino.com', true);
+        Http::assertSent(fn (Request $request): bool => $request->url() === "$api/registrations"
+            && ! array_key_exists('contacts', $request->data()));
+    }
+
     private function order(User $user, string $status = 'paid'): StorefrontOrder
     {
         return StorefrontOrder::create([
@@ -125,6 +135,7 @@ final class DomainPanelTest extends TestCase
         Http::assertSentCount(2);
         Http::assertSent(fn (Request $request): bool => $request->url() === "$api/registrations"
             && $request->hasHeader('Authorization', 'Bearer sandbox-token') && $request['domain_name'] === $order->domain
+            && $request['contacts']['registrant']['email'] === 'hostino-qa@example.com'
             && $request['auto_renew'] === false && $request['years'] === 1);
         $this->assertSame('registering', $order->refresh()->domain_settings['state']);
         $this->actingAs($owner)->get(route('dashboard.domain', $order))->assertOk()->assertSee('Procesando');
@@ -194,8 +205,8 @@ final class DomainPanelTest extends TestCase
         $this->assertSame($owner->id, $order->refresh()->domainOwnerId());
         $this->actingAs($guest)->post($url, ['action' => 'accept'])->assertRedirect();
         $this->assertSame($guest->id, $order->refresh()->domainOwnerId());
-        $this->get(route('storefront.order',$order))->assertNotFound();
+        $this->get(route('storefront.order', $order))->assertNotFound();
         $this->actingAs($owner)->get($panel)->assertNotFound();
-        $this->get(route('storefront.order',$order))->assertOk();
+        $this->get(route('storefront.order', $order))->assertOk();
     }
 }
