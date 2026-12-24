@@ -88,18 +88,18 @@ final class HostingTest extends TestCase
 
         $this->post('/dashboard/hosting/checkout', ['site_id' => $siteId, 'interval' => 'yearly'])->assertRedirect('/dashboard/hosting');
         $this->assertDatabaseHas('hosted_sites', ['id' => $siteId, 'status' => 'active', 'interval' => 'yearly']);
-        Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && $request['status'] === 'active' && $request['revision'] === 1);
+        Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && ($request['status'] ?? null) === 'active' && $request['revision'] === 1);
 
         $this->post('/dashboard/billing/portal', ['site_id' => $siteId])->assertRedirect('/dashboard/hosting');
         $this->assertSame('canceled', HostedSite::query()->findOrFail($siteId)->status);
-        Http::assertSent(fn ($request): bool => $request['status'] === 'canceled' && $request['revision'] === 2);
+        Http::assertSent(fn ($request): bool => ($request['status'] ?? null) === 'canceled' && $request['revision'] === 2);
     }
 
     public function test_stale_forms_cannot_manage_or_pay_for_a_different_site(): void
     {
         config(['hostcon.simulate' => true]);
         Http::fake([config('hostcon.mysite_url').'/api/hostcon/status' => Http::response(null, 204)]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['email' => 'aurora@example.test']));
         $first = (string) Str::ulid();
         $second = (string) Str::ulid();
 
@@ -153,7 +153,7 @@ final class HostingTest extends TestCase
         }
 
         $this->assertSame('active', $site->refresh()->status);
-        Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && $request['status'] === 'active');
+        Http::assertSent(fn ($request): bool => $request['site_id'] === $siteId && ($request['status'] ?? null) === 'active');
     }
 
     public function test_dns_changes_are_scoped_to_the_paid_site_in_the_session(): void
@@ -177,19 +177,21 @@ final class HostingTest extends TestCase
             $provider.'*' => Http::response(['success' => true, 'result' => ['id' => $record]]),
         ]);
 
-        $this->actingAs(User::factory()->create())->get($endpoint)->assertNotFound();
+        $this->actingAs(User::factory()->create(['email' => 'aurora@example.test']))->get($endpoint)->assertNotFound();
         $this->get('/acceso/'.$ticket)->assertRedirect('/dashboard/hosting');
         $this->get($endpoint)->assertForbidden();
         Http::assertNothingSent();
 
-        $site->update(['stripe_subscription_id' => 'sub_dns_paid']);
+        $site->update(['stripe_subscription_id' => 'sub_dns_paid', 'stripe_session_id' => 'cs_test_sandbox']);
+        $this->get($endpoint)->assertForbidden();
+        $site->update(['stripe_session_id' => 'cs_live_dns']);
         $this->get($endpoint)->assertOk()->assertSee('example-token');
         $payload = ['site_id' => $siteId, 'type' => 'TXT', 'name' => '@', 'content' => 'verification', 'ttl' => 1, 'zone' => str_repeat('f', 32)];
         $this->post($endpoint, ['site_id' => (string) Str::ulid()] + $payload)->assertConflict();
         $this->post($endpoint, $payload)->assertRedirect($endpoint);
         $this->patch($endpoint.'/'.$record, ['name' => '_dmarc'] + $payload)->assertRedirect($endpoint);
         $this->delete($endpoint.'/'.$record, ['site_id' => $siteId, 'confirm_delete' => 'on'])->assertRedirect($endpoint);
-        Http::assertSentCount(4);
+        $this->assertCount(4, Http::recorded(fn ($request): bool => str_starts_with($request->url(), $provider)));
         Http::assertSent(fn ($request): bool => $request->method() === 'POST' && $request->url() === $provider
             && $request['name'] === 'aurora.example' && $request->hasHeader('Authorization', 'Bearer scoped-test-token'));
         Http::assertSent(fn ($request): bool => $request->method() === 'PATCH' && $request->url() === $provider.'/'.$record
@@ -304,7 +306,8 @@ final class HostingTest extends TestCase
         $order->refresh();
         $this->assertSame('paid', $order->status);
         $this->get(route('storefront.order', $order))->assertOk()
-            ->assertSee($order->domain_expires_at->subDays(40)->format('d/m/Y'));
+            ->assertSee('Registro pendiente de confirmación')->assertDontSee('Vencimiento de prueba');
+        $this->assertNull($order->domain_expires_at);
         $this->post(route('logout'))->assertRedirect(route('home'));
         $this->get(route('storefront.order', $order))->assertRedirect(route('login'));
         $this->post(route('login.submit'), $credentials)->assertRedirect(route('dashboard'));
@@ -380,6 +383,7 @@ final class HostingTest extends TestCase
 
     private function issueTicket(string $siteId): string
     {
+        Http::fake([config('hostcon.mysite_url').'/api/hostcon/inventory' => fn ($request) => Http::response(['site_id' => $request['site_id'], 'owner_id' => 7])]);
         $secret = str_repeat('a', 64);
         config(['hostcon.bridge_secret' => $secret]);
         $body = json_encode([

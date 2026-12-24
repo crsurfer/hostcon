@@ -6,6 +6,7 @@ use App\Models\ManagedDnsZone;
 use App\Models\StorefrontOrder;
 use App\Models\User;
 use App\Services\CloudflareRegistrar;
+use App\Services\DomainRegistration;
 use App\Services\StorefrontCheckout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -132,6 +133,8 @@ final class DomainPanelTest extends TestCase
         $checkout = app(StorefrontCheckout::class);
         $checkout->accept('checkout.session.completed', $session);
         $checkout->accept('checkout.session.completed', $session);
+        Http::assertNothingSent();
+        app(DomainRegistration::class)->reconcileDue();
         Http::assertSentCount(2);
         Http::assertSent(fn (Request $request): bool => $request->url() === "$api/registrations"
             && $request->hasHeader('Authorization', 'Bearer sandbox-token') && $request['domain_name'] === $order->domain

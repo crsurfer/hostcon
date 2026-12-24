@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\HostedSite;
 use App\Models\ManagedDnsZone;
 use App\Services\CloudflareDns;
+use App\Services\MysiteBridge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -268,12 +269,16 @@ final class DnsController extends Controller
             abort_unless(is_string($id) && $request->user(), 404);
             $site = ManagedDnsZone::query()->where('user_id', $request->user()->getKey())->findOrFail($id);
         } else {
-            $site = HostedSite::query()->findOrFail($request->session()->get('hosting.site_id', ''));
-            abort_unless($site->hasPaidHosting(), 403);
+            $site = HostedSite::selected($request);
+            abort_unless($site->allowsManagedDns(), 403);
         }
         abort_if($site->cloudflare_zone_id === null || $site->managed_domain === null
             || ! CloudflareDns::isCustomerDomain($site->managed_domain), 404);
         abort_if(! $request->isMethodSafe() && $request->input('site_id') !== $site->getKey(), 409);
+
+        if ($site instanceof HostedSite) {
+            app(MysiteBridge::class)->inventory($site);
+        }
 
         return $site;
     }

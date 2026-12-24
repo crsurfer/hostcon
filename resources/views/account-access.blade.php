@@ -7,6 +7,9 @@
 @section('content')
     <div class="storefront storefront-account">
         <h1>{{ $registering ? __('Creá tu cuenta') : __('Iniciá sesión') }}</h1>
+        @if (session('password_reset'))
+            <p role="status">{{ __('Tu contraseña cambió. Iniciá sesión con la nueva contraseña.') }}</p>
+        @endif
         @if ($errors->any())
             <ul role="alert">@foreach ($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
         @endif
@@ -53,9 +56,9 @@
                         @unless ($googleEnabled)<small>{{ __('Próximamente') }}</small>@endunless
                     </button>
                 </form>
-                @unless ($registering)
+                @if (! $registering && $googleEnabled && ! \App\Notifications\RecoverPassword::available())
                     <small>{{ __('¿Olvidaste tu contraseña? Probá con Google usando el mismo correo.') }}</small>
-                @endunless
+                @endif
                 <div class="account-divider">{{ __('o usá tu correo') }}</div>
             @endif
             <form class="trust-form" method="POST" action="{{ route($registering ? 'register.submit' : 'login.submit') }}">
@@ -71,6 +74,9 @@
                 @endif
                 <button class="button" type="submit">{{ $registering ? __('Crear cuenta') : __('Entrar') }}</button>
             </form>
+            @if (! $registering && \App\Notifications\RecoverPassword::available())
+                <p class="account-switch"><a href="{{ route('password.request') }}">{{ __('¿Olvidaste tu contraseña?') }}</a></p>
+            @endif
             <p class="account-switch"><a href="{{ route($registering ? 'login' : 'register') }}">{{ $registering ? __('Ya tengo una cuenta') : __('Crear una cuenta en Hostino') }}</a></p>
         @endif
     </div>

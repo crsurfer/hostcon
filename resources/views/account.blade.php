@@ -166,4 +166,6 @@
             @endif
             @break
     @endswitch
+    @isset($orders) @include('page-navigation',['items'=>$orders]) @endisset
+    @if(in_array($section,['dns','email','migration'],true)) @include('page-navigation',['items'=>$zones]) @endif
 @endsection

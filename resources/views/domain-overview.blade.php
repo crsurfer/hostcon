@@ -7,7 +7,7 @@
         'submitting', 'registering', 'sync' => __('Procesando'), 'updating' => __('Actualizando'), 'unavailable' => __('No disponible'),
         'failed' => __('Requiere revisión'), default => __('Sin registrar'),
     } }}</strong></div>
-    <div><span>{{ $expiry ? __('Vencimiento') : __('Vencimiento estimado') }}</span><strong>{{ ($expiry ?? $order->domain_expires_at)->format('d/m/Y') }}</strong></div>
+    <div><span>{{ __('Vencimiento') }}</span><strong>{{ $expiry?->format('d/m/Y') ?? __('Pendiente') }}</strong></div>
     <div><span>{{ __('Renovación de referencia') }}</span><strong>US${{ number_format($order->renewal_cents / 100, 2) }} <small>{{ __('/ año') }}</small></strong></div>
 </div>
 <section class="dm-section">

@@ -94,25 +94,29 @@ class DashboardController extends Controller
 
     private function page(Request $request, string $view, array $data = []): Response
     {
-        $site = $request->session()->has('hosting.site_id') ? HostedSite::find($request->session()->get('hosting.site_id')) : null;
+        $site = $request->session()->has('hosting.site_id') ? HostedSite::forAccount($request)->find($request->session()->get('hosting.site_id')) : null;
         $userId = $request->user()?->getKey();
         $showPlatform = $request->user()?->isPlatformAdmin() ?? false;
         $purchases = StorefrontOrder::query()->where('user_id', $userId);
         if ($userId && $view === 'dashboard' && ! $site) {
             $data['orderCount'] = $purchases->count();
         } elseif (in_array($data['section'] ?? null, ['billing', 'invoices'], true)) {
-            $data['orders'] = $purchases->latest()->get();
+            if ($data['section'] === 'invoices') {
+                $purchases->where('status', 'paid')->whereNotNull('stripe_subscription_id');
+            }
+            $data['orders'] = $purchases->latest()->orderByDesc('id')->paginate(25)->withQueryString();
         }
 
-        $domains = $userId ? StorefrontOrder::query()->where('status', 'paid')
+        $showDomains = $view === 'dashboard-domains' || ($view === 'dashboard' && ! $site);
+        $domains = $showDomains ? StorefrontOrder::query()->where('status', 'paid')->whereRaw('substr(stripe_session_id,1,8) = ?', ['cs_test_'])
             ->where(function (Builder $query) use ($userId): void {
                 $query->where('domain_owner_id', $userId)
                     ->orWhere(fn (Builder $original): Builder => $original->whereNull('domain_owner_id')->where('user_id', $userId))
                     ->orWhereIn('id', DB::table('sandbox_domain_access')->select('order_id')->where('user_id', $userId)
                         ->where(fn (\Illuminate\Database\Query\Builder $access): \Illuminate\Database\Query\Builder => $access->whereNull('expires_at')->orWhere('expires_at', '>', now())));
-            })->orderBy('domain')->get()->filter(fn (StorefrontOrder $order): bool => $order->isSandboxDomain()) : collect();
-        $zones = $request->user()
-            ? ManagedDnsZone::query()->where('user_id', $request->user()->getKey())->orderBy('managed_domain')->get()
+            })->orderBy('domain')->orderBy('id')->paginate(25, ['*'], 'domains')->withQueryString() : collect();
+        $zones = $showDomains || in_array($data['section'] ?? null, ['dns', 'email', 'migration'], true)
+            ? ManagedDnsZone::query()->where('user_id', $request->user()->getKey())->orderBy('managed_domain')->paginate(25, ['*'], 'zones')->withQueryString()
             : collect();
 
         return response()->view($view, $data + compact('showPlatform', 'site', 'zones', 'domains'))

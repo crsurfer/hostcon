@@ -6,8 +6,8 @@
     <div class="dashboard">
 
         <h1>{{ __('Dominios') }}</h1>
+        @include('domain-list')
         @if (! $site)
-            @include('domain-list')
             <div class="actions">
                 <a class="button" href="{{ route('storefront.search') }}">{{ __('Buscar dominio') }}</a>
                 <a class="text-link" href="{{ route('dashboard.account','migration') }}">{{ __('Migrar dominio') }}</a>
@@ -19,7 +19,7 @@
             </div>
             <div class="dashboard-panel">
                 <h2>{{ __('Dominio propio') }}</h2>
-                @if (! $site->hasPaidHosting())
+                @if (! $site->allowsManagedDns())
                     <p>{{ __('La gestión de DNS requiere una suscripción activa.') }}</p>
                     <a class="button" href="{{ route('hosting.show') }}">{{ __('Ver mi hosting') }}</a>
                 @elseif ($site->managed_domain)

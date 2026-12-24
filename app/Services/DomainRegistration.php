@@ -5,12 +5,38 @@ namespace App\Services;
 use App\Models\StorefrontOrder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class DomainRegistration
 {
     public function __construct(private readonly DomainCatalog $catalog, private readonly CloudflareRegistrar $api) {}
+
+    public function reconcileDue(): void
+    {
+        if (! $this->api->configured()) {
+            return;
+        }
+
+        $orders = StorefrontOrder::where('registration_due_at', '<=', now())
+            ->where('status', 'paid')->orderBy('registration_due_at')->limit(25)->get();
+        foreach ($orders as $order) {
+            if (! $order->isSandboxDomain() || ! CloudflareDns::isCustomerDomain($order->domain)) {
+                $order->update(['registration_due_at' => null]);
+
+                continue;
+            }
+            try {
+                $this->run($order, $order->registrar_domain ? 'sync' : 'register');
+            } catch (\Throwable $exception) {
+                report($exception);
+                StorefrontOrder::whereKey($order->id)->where('registration_due_at', '<=', now())
+                    ->update(['registration_due_at' => now()->addMinutes(5)]);
+            }
+        }
+    }
 
     public function run(StorefrontOrder $order, string $action, ?bool $renew = null, ?int $owner = null): string
     {
@@ -26,6 +52,9 @@ final class DomainRegistration
             $state = $data['state'] ?? 'new';
             $account = config('hostcon.registrar_account_id');
             if (isset($data['account']) && $data['account'] !== $account) {
+                $order->update(['registration_due_at' => null]);
+                Log::warning('Registrar account changed', ['order' => $order->id]);
+
                 return 'La cuenta del registrador cambió. Contactá a soporte.';
             }
             try {
@@ -35,14 +64,14 @@ final class DomainRegistration
                         return $this->save($order, ['state' => 'unavailable'], 'Cambió la disponibilidad o el precio. No se solicitó el registro. Volvé a buscar el dominio.');
                     }
                     $data = ['state' => 'submitting', 'account' => $account];
-                    $order->update(['registrar_domain' => $order->domain, 'domain_settings' => $data]);
+                    $order->update(['registrar_domain' => $order->domain, 'domain_settings' => $data, 'registration_due_at' => now()->addMinute()]);
                     $result = $this->api->register($order->domain);
                     $data['state'] = 'registering';
                 } elseif ($order->registrar_domain !== $order->domain) {
                     return 'Primero solicitá el registro.';
                 } elseif ($action === 'renew' && $state === 'registered' && $renew !== null) {
                     $data['state'] = 'updating';
-                    $order->update(['domain_settings' => $data]);
+                    $order->update(['domain_settings' => $data, 'registration_due_at' => now()->addMinute()]);
                     $result = $this->api->renewal($order->domain, $renew);
                 } elseif ($state === 'registered' || $state === 'sync') {
                     return $this->snapshot($order, $data, $this->api->registration($order->domain));
@@ -93,7 +122,11 @@ final class DomainRegistration
         if (($resource['domain_name'] ?? null) !== $order->domain || ! is_bool($resource['auto_renew'] ?? null)) {
             return $this->save($order, $data, 'Respuesta incompleta del registrador. Actualizá el estado.');
         }
-        $data['state'] = 'registered';
+        $expiry = $resource['expires_at'] ?? null;
+        $order->domain_expires_at = is_string($expiry) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/D', $expiry) && strtotime($expiry) !== false
+            ? Carbon::parse($expiry)->utc() : null;
+        $data['state'] = ($resource['status'] ?? null) === 'active' && $order->domain_expires_at ? 'registered' : 'sync';
+        $resource['expires_at'] = $order->domain_expires_at?->toIso8601String();
         $data['registration'] = Arr::only($resource, ['status', 'auto_renew', 'created_at', 'expires_at', 'locked', 'privacy_mode']);
         $data['synced_at'] = now()->toIso8601String();
 
@@ -102,6 +135,13 @@ final class DomainRegistration
 
     private function save(StorefrontOrder $order, array $data, string $message): string
     {
+        $state = $data['state'] ?? 'new';
+        $pending = in_array($state, ['new', 'submitting', 'registering', 'updating', 'sync'], true);
+        $order->registration_attempts = $pending ? min(16, $order->registration_attempts + 1) : 0;
+        $order->registration_due_at = $pending ? now()->addMinutes(min(60, 2 ** ($order->registration_attempts - 1))) : null;
+        if ($order->registration_attempts === 8 || in_array($state, ['failed', 'unavailable'], true)) {
+            Log::warning('Sandbox registration requires review', ['order' => $order->id, 'state' => $state]);
+        }
         $order->domain_settings = array_merge($data, ['message' => $message]);
         $order->save();
 

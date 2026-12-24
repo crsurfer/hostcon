@@ -40,3 +40,6 @@
 @if (! $showPlatform && $domains->isEmpty() && $zones->isEmpty())
     <p>{{ __('Cuando se confirme el pago, vas a poder administrar tu dominio desde acá.') }}</p>
 @endif
+
+@include('page-navigation',['items'=>$domains])
+@include('page-navigation',['items'=>$zones])

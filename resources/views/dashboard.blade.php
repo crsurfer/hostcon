@@ -23,7 +23,7 @@
             <section class="welcome">
                 <h1>{{ __('Mi cuenta') }}</h1>
                 <div class="shortcuts">
-                    @foreach (['domains'=>['globe',__('Dominios'),$domains->count() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->count() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orderCount]] as $key=>[$icon,$label,$count])
+                    @foreach (['domains'=>['globe',__('Dominios'),$domains->total() + (int) $showPlatform], 'dns'=>['server',__('Zonas DNS'),$zones->total() + (int) $showPlatform], 'billing'=>['billing',__('Pedidos'),$orderCount]] as $key=>[$icon,$label,$count])
                         <a href="{{ $key === 'domains' ? route('dashboard.domains') : route('dashboard.account',$key) }}">@include('nav-icon',['icon'=>$icon]) {{ $label }} <b>{{ $count }}</b> ›</a>
                     @endforeach
                 </div>

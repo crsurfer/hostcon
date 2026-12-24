@@ -50,7 +50,7 @@
             </div>
         </div>
     </header>
-    @unless ($insideConsole || request()->routeIs('home', 'login', 'register', 'google.confirm'))
+    @unless ($insideConsole || request()->routeIs('home', 'login', 'register', 'google.confirm', 'password.*'))
         <section class="domain-search-section" aria-label="{{ __('Buscador de dominios') }}">
             @include('domain-search')
         </section>

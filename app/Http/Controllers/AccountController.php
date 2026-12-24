@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HostedSite;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,6 +92,12 @@ final class AccountController extends Controller
     {
         $request->session()->regenerate();
         $request->session()->forget(['hosting.site_id', 'google']);
+        if ($request->user()->email_verified_at) {
+            $siteId = HostedSite::forAccount($request)->orderByDesc('updated_at')->value('id');
+            if ($siteId) {
+                $request->session()->put('hosting.site_id', $siteId);
+            }
+        }
 
         $destination = $request->session()->pull('url.intended');
         if (is_string($destination) && (str_starts_with($destination, url('/acceso').'/')

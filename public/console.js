@@ -1,9 +1,18 @@
 const rail = document.querySelector('#rail');
 const menuButton = document.querySelector('.bar [data-menu]');
+const narrowScreen = window.matchMedia('(max-width: 850px)');
+narrowScreen.addEventListener('change', () => {
+    if (document.body.classList.contains('menu-open')) toggleMenu(false);
+});
 function toggleMenu(open) {
+    document.querySelectorAll('body > .skip-link, body > .bar, body > main').forEach(element => {
+        element.inert = open;
+    });
     document.body.classList.toggle('menu-open', open);
     menuButton.setAttribute('aria-expanded', String(open));
-    (open ? rail.querySelector('[data-menu]') : menuButton).focus();
+    if (open) rail.querySelector('[data-menu]').focus();
+    else if (narrowScreen.matches) menuButton.focus();
+    else rail.querySelector('.brand').focus();
 }
 const profile = document.querySelector('.profile');
 const finder = document.querySelector('#finder');
@@ -73,7 +82,7 @@ function openRecord() {
     if (!target?.matches('.dns-target') || target.closest('dialog')) return;
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-label', target.querySelector('h2').textContent);
-    dialog.innerHTML = '<button data-close aria-label="Cerrar">×</button>';
+    dialog.append(finder.querySelector('[data-close]').cloneNode(true));
     target.before(dialog);
     dialog.append(target);
     dialog.addEventListener('close', () => {

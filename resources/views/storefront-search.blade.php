@@ -5,7 +5,9 @@
 @section('content')
     <div class="storefront search-results">
         <h1>{{ $search && ! $message ? __('Dominios para :domain', ['domain' => $search]) : __('Encontrá tu dominio') }}</h1>
-        @if (! $registrar && config('hostcon.storefront_qa'))
+        @if ($registrar)
+            <p class="sandbox-note">{{ __('Modo de prueba. No se harán cargos ni se registrarán dominios reales.') }}</p>
+        @elseif (config('hostcon.storefront_qa'))
             <p class="sandbox-note">{{ __('Catálogo de prueba. La disponibilidad y los precios son ilustrativos.') }}</p>
         @endif
         @if ($message || $errors->any())

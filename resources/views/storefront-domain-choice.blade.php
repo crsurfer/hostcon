@@ -7,7 +7,7 @@
         <form method="POST" action="{{ route('storefront.select') }}">
             @csrf
             <input type="hidden" name="domain" value="{{ $entry['name'] }}">
-            <button class="button" type="submit" aria-label="Elegir {{ $entry['name'] }}">{{ __('Elegir dominio') }}</button>
+            <button class="button" type="submit" aria-label="{{ __('Elegir dominio') }} {{ $entry['name'] }}">{{ __('Elegir dominio') }}</button>
         </form>
     </div>
 @else

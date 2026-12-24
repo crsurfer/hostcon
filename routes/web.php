@@ -7,6 +7,8 @@ use App\Http\Controllers\DnsController;
 use App\Http\Controllers\DomainPanelController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HostingController;
+use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\TrustRequestController;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +48,9 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:40,1,domain-panel')->name('dashboard.domain.update');
     Route::get('/acceso/{ticket}', [HostingController::class, 'open'])->where('ticket', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('hosting.open');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard/hosting/files', SiteFilesController::class)->middleware('throttle:60,1,site-files')->name('hosting.files');
+    Route::post('/dashboard/hosting/select', [HostingController::class, 'select'])->name('hosting.select');
+    Route::post('/dashboard/hosting/link', [HostingController::class, 'link'])->middleware('throttle:10,1,link-order')->name('hosting.link');
     Route::get('/dashboard/hosting', [HostingController::class, 'show'])->name('hosting.show');
     Route::redirect('/activacion', '/dashboard/hosting');
     Route::post('/dashboard/hosting/checkout', [HostingController::class, 'checkout'])->middleware('throttle:10,1')->name('hosting.checkout');
@@ -94,3 +99,10 @@ Route::view('/trademark', 'trademark')->name('trademark');
 Route::view('/privacy/choices', 'privacy-choices')->name('privacy.choices');
 Route::post('/privacy', [TrustRequestController::class, 'privacy'])->middleware('throttle:5,10')->name('privacy.submit');
 Route::post('/security', [TrustRequestController::class, 'security'])->middleware('throttle:5,10')->name('security.submit');
+
+Route::middleware('guest')->controller(PasswordRecoveryController::class)->group(function (): void {
+    Route::get('/forgot-password', 'show')->name('password.request');
+    Route::post('/forgot-password', 'send')->middleware('throttle:5,10,password-email')->name('password.email');
+    Route::get('/reset-password/{token}', 'show')->where('token', '[a-f0-9]{64}')->name('password.reset');
+    Route::post('/reset-password', 'reset')->middleware('throttle:5,10,password-reset')->name('password.update');
+});

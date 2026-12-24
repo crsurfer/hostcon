@@ -1,0 +1,55 @@
+name: Verify and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Release environment
+        required: true
+        options: [verify, staging, production]
+        default: verify
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@5f1304b0609e3fa262f44beac993bd4bafd5ce26
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, intl, mbstring, gd, zip, bcmath, exif
+          coverage: none
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: composer validate --no-check-publish
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate --no-interaction
+      - run: node --check public/console.js
+      - run: php vendor/bin/phpunit --do-not-cache-result
+      - run: git diff --check
+  release:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.target != 'verify'
+    environment: ${{ inputs.target }}
+    concurrency: release-${{ inputs.target }}
+    runs-on: [self-hosted, linux, hostino, "${{ inputs.target }}"]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Activate tested revision
+        env:
+          TARGET: ${{ inputs.target }}
+          ROOT: ${{ vars.RELEASE_ROOT }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: bash .github/release.sh
